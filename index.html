@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Isogloss</title>
+<meta name="claude:search" content="An interactive map of an invented island where one language slowly becomes many over 2,000 years. Play the time slider, choose a word, press a village to see and hear the full history of its word, and see how far each sound change travelled. A linguistic atlas, a language evolution simulator and a sandbox for etymology. Pastel territories on a deep green sea.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<main>
+  <section id="atlas" aria-label="Map of the island">
+    <header>
+      <h1>Isogloss</h1>
+      <p id="lead">One boat lands on an empty island. Its people all speak one language.</p>
+    </header>
+    <div id="stage"><canvas id="map" aria-hidden="true"></canvas><div id="pins"></div><p id="wait" role="status">Two thousand years are passing</p></div>
+    <div id="caption"><span id="note"></span><button id="clear" hidden>Back to all languages</button></div>
+    <div id="time">
+      <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playicon" d="M7 4v16l13-8z"/></svg></button>
+      <div id="track"><svg id="curve" aria-hidden="true"></svg><input id="year" type="range" min="0" max="100" value="100" aria-label="Year"></div>
+      <output id="when" for="year">Year 2,000</output>
+    </div>
+  </section>
+  <aside id="panel" aria-label="Village and word">
+    <div id="tools">
+      <label>Word<select id="word"></select></label>
+      <label>Colour shows<select id="mode"><option value="likeness">Likeness of speech</option><option value="origin">Origin of this word</option><option value="follow">Who understands this village</option></select></label>
+      <label>Letters<select id="letters"><option value="spell">Simple spelling</option><option value="ipa">Phonetic (IPA)</option></select></label>
+    </div>
+    <div id="village"></div>
+  </aside>
+</main>
+<section id="compare" class="band">
+  <h2>Sisters, side by side</h2>
+  <p>One village stands for each language. Words on the same coloured ground come from the same first word. Press a word to see its life.</p>
+  <div class="scroll"><table id="table"></table></div>
+</section>
+<section id="about" class="band">
+  <h2>How the island works</h2>
+  <div class="cols">
+    <div><h3>People move</h3><p>The first village speaks an invented language of 100 basic words. Families leave and build new villages. They take their speech with them.</p></div>
+    <div><h3>Sounds change</h3><p>Now and then, one village starts to say a sound in a new way. Each change is one that real languages made. It looks only at sounds, so it changes every word that fits.</p></div>
+    <div><h3>Neighbours copy</h3><p>A change travels along coasts and valleys, and mountains slow it. It crosses to a village only while the two still understand each other. The line where it stops is an isogloss.</p></div>
+    <div><h3>Words die</h3><p>About 14 words in 100 are lost in 1,000 years, which is the rate that Morris Swadesh estimated. More are lost when they become too short or sound like another word.</p></div>
+  </div>
+  <p id="limits">Two villages speak “the same language” here when they understand at least 55 words in 100, directly or through a chain of villages between them. That limit is my choice. Real linguists do not agree on one. The model has no grammar, no writing and no wars.</p>
+  <p><button id="again">Make a new island</button> <span id="seed"></span></p>
+</section>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

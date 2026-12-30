@@ -1,0 +1,12 @@
+{
+  "name": "isogloss",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An island where one language slowly becomes many.",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.mjs",
+    "start": "python3 -m http.server 8177"
+  }
+}

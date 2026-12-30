@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Isogloss</title>
+<meta name="claude:search" content="An interactive map of an invented island where one language slowly becomes many over 2,000 years. Play the time slider, choose a word, press a village to see and hear the full history of its word, and see how far each sound change travelled. A linguistic atlas, a language evolution simulator and a sandbox for etymology. Pastel territories on a deep green sea.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#12505a,#0a2f37);--foam:#eaf5ef;--paper:light-dark(#ffffff,#10201f);--ink:light-dark(#12211f,#e9f1ec);--soft:light-dark(#50625e,#a3b7b1);--line:light-dark(#d5dfda,#2a403d);--hot:light-dark(#c8231a,#ff7a66);--field:light-dark(#eef4f0,#1a302e);--word:"Gentium Plus","Charis SIL","Doulos SIL","Noto Serif",Georgia,serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--word);line-height:1.05;font-weight:700}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:100vh;height:100dvh;min-height:620px}
+#atlas{background:var(--sea);color:var(--foam);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+header{padding:20px 24px 0;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+h1{font-size:44px}
+#lead{font-size:17px;max-width:62ch}
+#stage{position:relative;overflow:hidden}
+#map{position:absolute;inset:0;width:100%;height:100%}
+#wait{position:absolute;inset:0;display:grid;place-content:center;font:italic 26px var(--word);text-align:center;padding:20px}
+.pin{position:absolute;transform:translate(-50%,-9px);background:none;border:0;padding:0 5px;color:#0d1c1a;font:17px/1.05 var(--word);text-align:center;white-space:nowrap;min-height:30px}
+.pin i{display:block;width:8px;height:8px;margin:5px auto 1px;border-radius:50%;background:#0d1c1a;box-shadow:0 0 0 1.5px #fff}
+.pin b,.pin small{display:block;font-weight:400;text-shadow:0 0 3px var(--halo),0 0 3px var(--halo),0 0 5px var(--halo)}
+.pin small{font:500 13px/1 Figtree,sans-serif;opacity:.8}
+.pin.quiet b,.pin.quiet small{display:none}
+.pin.on{z-index:3}
+.pin.on i{background:#d3271c;width:13px;height:13px;margin:2px auto 0;box-shadow:0 0 0 2.5px #fff}
+.pin.on b{font-weight:700;font-size:21px}
+.pin.on b,.pin.on small{display:block}
+.pin.born i{box-shadow:0 0 0 2px #fff,0 0 0 5px #d3271c}
+.pin:hover{z-index:4}
+.pin:hover b,.pin:hover small{display:block}
+#caption{padding:0 24px;min-height:52px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap}
+#clear,#again{border:0;border-radius:6px;min-height:44px;padding:0 16px;background:var(--foam);color:#12302f;font-weight:600}
+#time{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:16px;align-items:end;padding:4px 24px 18px}
+#play{width:48px;height:48px;border:0;border-radius:50%;background:var(--foam);color:#12302f;padding:12px}
+#play svg{display:block;fill:currentColor}
+#track{position:relative;height:64px}
+#curve{position:absolute;inset:0 0 22px;width:100%;height:42px;overflow:visible}
+#year{position:absolute;inset:auto 0 0;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+#year::-webkit-slider-runnable-track{height:3px;background:var(--foam);border-radius:2px}
+#year::-moz-range-track{height:3px;background:var(--foam);border-radius:2px}
+#year::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border-radius:50%;background:#fff;border:5px solid #d3271c}
+#year::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:5px solid #d3271c}
+#when{font:700 24px/48px var(--word);font-variant-numeric:tabular-nums;min-width:108px;text-align:right}
+#panel{overflow-y:auto;padding:20px 24px 32px;border-left:1px solid var(--line)}
+#tools{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+#tools label{font-size:14px;color:var(--soft);display:grid;gap:3px}
+#tools label:nth-child(2){grid-column:1/-1;order:3}
+select{min-height:44px;border:0;border-radius:6px;background:var(--field);color:var(--ink);padding:0 10px;width:100%;font-size:16px}
+#village h2{font-size:38px;overflow-wrap:anywhere}
+#village>p{margin-top:8px}
+.w{font-family:var(--word);font-style:italic;font-size:1.1em}
+.now{display:flex;align-items:center;gap:14px;margin:22px 0 4px;padding-top:18px;border-top:1px solid var(--line)}
+.now strong{font:700 34px/1.1 var(--word);overflow-wrap:anywhere}
+.now span{color:var(--soft)}
+.now button{margin-left:auto;flex:none;min-height:44px;border:0;border-radius:6px;background:var(--ink);color:var(--paper);padding:0 16px;font-weight:600}
+ol{list-style:none;margin:14px 0 0;padding:0}
+li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 12px;padding-bottom:16px;position:relative}
+li::before{content:"";position:absolute;left:57px;top:14px;bottom:-12px;width:1px;background:var(--line)}
+li:last-child::before{display:none}
+li time{color:var(--soft);font-size:14px;line-height:28px;font-variant-numeric:tabular-nums;text-align:right;padding-right:6px}
+li>div{padding-left:8px}
+li .f{font:700 21px/28px var(--word)}
+li p{font-size:15px;color:var(--soft)}
+li p.real{font-size:14px}
+li button{display:block;border:0;background:none;padding:4px 0;text-align:left;font-weight:600;color:var(--hot);text-decoration:underline;text-underline-offset:3px;min-height:32px}
+li button[aria-pressed=true]{background:var(--hot);color:var(--paper);padding:4px 8px;border-radius:5px;text-decoration:none}
+.band{padding:clamp(32px,5vw,64px) max(24px,calc((100vw - 1240px)/2))}
+.band h2{font-size:36px;margin-bottom:10px}
+.band>p{max-width:68ch}
+#compare{border-top:1px solid var(--line)}
+.scroll{overflow-x:auto;margin-top:20px}
+table{border-collapse:separate;border-spacing:3px;min-width:100%}
+th{font-weight:600;text-align:left;padding:6px 10px;font-size:15px;vertical-align:bottom;white-space:nowrap}
+th small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+td{padding:0}
+td button,td span{display:block;width:100%;min-height:44px;border:0;border-radius:4px;padding:9px 10px;text-align:left;font:19px/26px var(--word);white-space:nowrap;color:#0d1c1a}
+#about{background:var(--sea);color:var(--foam)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:24px 32px;margin:20px 0 28px}
+.cols h3{font:700 23px/1.2 var(--word);margin-bottom:4px}
+#limits{margin-bottom:22px}
+#seed{margin-left:10px}
+@media(max-width:940px){
+main{display:block;height:auto}
+#atlas{grid-template-rows:auto min(74vw,60vh) auto auto}
+#panel{border:0;overflow:visible}
+header{padding:16px 16px 0}#caption{padding:0 16px}#time{padding:4px 16px 16px;gap:12px}#panel{padding:20px 16px 28px}.band{padding-inline:16px}
+#tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+h1{font-size:36px}#lead{font-size:16px}#atlas{grid-template-rows:auto 88vw auto auto}
+.pin{font-size:15px}.pin small{display:none}.pin.on small{display:block}
+#when{min-width:84px;font-size:20px}
+}
+</style>
+</head>
+<body>
+<main>
+  <section id="atlas" aria-label="Map of the island">
+    <header>
+      <h1>Isogloss</h1>
+      <p id="lead">One boat lands on an empty island. Its people all speak one language.</p>
+    </header>
+    <div id="stage"><canvas id="map" aria-hidden="true"></canvas><div id="pins"></div><p id="wait" role="status">Two thousand years are passing</p></div>
+    <div id="caption"><span id="note"></span><button id="clear" hidden>Back to all languages</button></div>
+    <div id="time">
+      <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playicon" d="M7 4v16l13-8z"/></svg></button>
+      <div id="track"><svg id="curve" aria-hidden="true"></svg><input id="year" type="range" min="0" max="100" value="100" aria-label="Year"></div>
+      <output id="when" for="year">Year 2,000</output>
+    </div>
+  </section>
+  <aside id="panel" aria-label="Village and word">
+    <div id="tools">
+      <label>Word<select id="word"></select></label>
+      <label>Colour shows<select id="mode"><option value="likeness">Likeness of speech</option><option value="origin">Origin of this word</option><option value="follow">Who understands this village</option></select></label>
+      <label>Letters<select id="letters"><option value="spell">Simple spelling</option><option value="ipa">Phonetic (IPA)</option></select></label>
+    </div>
+    <div id="village"></div>
+  </aside>
+</main>
+<section id="compare" class="band">
+  <h2>Sisters, side by side</h2>
+  <p>One village stands for each language. Words on the same coloured ground come from the same first word. Press a word to see its life.</p>
+  <div class="scroll"><table id="table"></table></div>
+</section>
+<section id="about" class="band">
+  <h2>How the island works</h2>
+  <div class="cols">
+    <div><h3>People move</h3><p>The first village speaks an invented language of 100 basic words. Families leave and build new villages. They take their speech with them.</p></div>
+    <div><h3>Sounds change</h3><p>Now and then, one village starts to say a sound in a new way. Each change is one that real languages made. It looks only at sounds, so it changes every word that fits.</p></div>
+    <div><h3>Neighbours copy</h3><p>A change travels along coasts and valleys, and mountains slow it. It crosses to a village only while the two still understand each other. The line where it stops is an isogloss.</p></div>
+    <div><h3>Words die</h3><p>About 14 words in 100 are lost in 1,000 years, which is the rate that Morris Swadesh estimated. More are lost when they become too short or sound like another word.</p></div>
+  </div>
+  <p id="limits">Two villages speak “the same language” here when they understand at least 55 words in 100, directly or through a chain of villages between them. That limit is my choice. Real linguists do not agree on one. The model has no grammar, no writing and no wars.</p>
+  <p><button id="again">Make a new island</button> <span id="seed"></span></p>
+</section>
+<script>
+{ const M = {};
+M.rng = (() => {
+// A small seeded generator (mulberry32). The same seed always gives the same island.
+function makeRng(seed) {
+  let a = seed >>> 0;
+  const next = () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return {
+    next,
+    chance: (p) => next() < p,
+    int: (n) => Math.floor(next() * n),
+    range: (lo, hi) => lo + next() * (hi - lo),
+    pick: (list) => list[Math.floor(next() * list.length)],
+    weighted(items, weightOf) {
+      let total = 0;
+      const w = items.map((x) => { const v = Math.max(0, weightOf(x)); total += v; return v; });
+      if (!total) return null;
+      let r = next() * total;
+      for (let i = 0; i < items.length; i++) { r -= w[i]; if (r < 0) return items[i]; }
+      return items[items.length - 1];
+    },
+    shuffle(list) {
+      const a2 = list.slice();
+      for (let i = a2.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [a2[i], a2[j]] = [a2[j], a2[i]]; }
+      return a2;
+    },
+  };
+}
+
+return { makeRng };
+})();
+M.phon = (() => {
+// Sounds. A word is an array of tokens, one token per sound.
+// Consonant token: its IPA letter ("t", "tʃ").
+// Vowel token: optional stress mark ', the letter, optional ~ (nasal), optional : (long). Example: "'a~:".
+// Diphthongs are a vowel plus a glide ("a","j"). Geminates are two equal tokens.
+
+// letter: [place 0 lips .. 1 throat, manner, voiced]
+const CONSONANTS = {
+  p: [0, 'stop', 0], b: [0, 'stop', 1], t: [.35, 'stop', 0], d: [.35, 'stop', 1],
+  k: [.75, 'stop', 0], g: [.75, 'stop', 1], 'ʔ': [1, 'stop', 0],
+  pf: [.05, 'affr', 0], ts: [.35, 'affr', 0], dz: [.35, 'affr', 1], 'tʃ': [.5, 'affr', 0], 'dʒ': [.5, 'affr', 1],
+  'ɸ': [0, 'fric', 0], 'β': [0, 'fric', 1], f: [.08, 'fric', 0], v: [.08, 'fric', 1],
+  'θ': [.28, 'fric', 0], 'ð': [.28, 'fric', 1], s: [.35, 'fric', 0], z: [.35, 'fric', 1],
+  'ʃ': [.5, 'fric', 0], 'ʒ': [.5, 'fric', 1], x: [.75, 'fric', 0], 'ɣ': [.75, 'fric', 1], h: [1, 'fric', 0],
+  m: [0, 'nasal', 1], n: [.35, 'nasal', 1], 'ɲ': [.6, 'nasal', 1], 'ŋ': [.75, 'nasal', 1],
+  l: [.35, 'lateral', 1], 'ʎ': [.6, 'lateral', 1], r: [.35, 'rhotic', 1],
+  j: [.6, 'glide', 1], w: [.6, 'glide', 1],
+};
+// letter: [height 0 low .. 1 high, back 0 front .. 1 back, round]
+const VOWELS = {
+  i: [1, 0, 0], y: [1, 0, 1], u: [1, 1, 1], e: [.66, 0, 0], 'ø': [.66, 0, 1], o: [.66, 1, 1],
+  'ə': [.5, .5, 0], 'ɛ': [.33, 0, 0], 'ɔ': [.33, 1, 1], a: [0, .5, 0],
+};
+
+const cache = new Map();
+function info(tok) {
+  let x = cache.get(tok);
+  if (x) return x;
+  if (tok in CONSONANTS) {
+    const [place, manner, voiced] = CONSONANTS[tok];
+    x = { v: false, b: tok, place, manner, voiced: !!voiced };
+  } else {
+    const m = /^('?)(.)(~?)(:?)$/u.exec(tok);
+    if (!m || !(m[2] in VOWELS)) throw new Error(`Unknown sound: ${JSON.stringify(tok)}`);
+    const [height, back, round] = VOWELS[m[2]];
+    x = { v: true, b: m[2], st: !!m[1], na: !!m[3], lo: !!m[4], height, back, round: !!round };
+  }
+  cache.set(tok, x);
+  return x;
+}
+const isV = (t) => t !== undefined && info(t).v;
+const isC = (t) => t !== undefined && !info(t).v;
+const manner = (t) => (t === undefined ? '' : info(t).manner || 'vowel');
+const vowel = (b, { st = false, na = false, lo = false } = {}) => (st ? "'" : '') + b + (na ? '~' : '') + (lo ? ':' : '');
+/** The same vowel with some properties changed. */
+const alter = (t, change) => { const x = info(t); return vowel(change.b ?? x.b, { st: x.st, na: x.na, lo: x.lo, ...change }); };
+
+/** Make every word pronounceable again after a change. Part of each law, so a replay gives the same result. */
+function tidy(w) {
+  let out = [];
+  for (const t of w) {
+    const p = out[out.length - 1];
+    if (p !== undefined && isC(t) && p === t && (out.length === 1 || out[out.length - 2] === t)) continue; // no geminate at the start, no triples
+    if (p !== undefined && isV(t) && isV(p) && info(t).b === info(p).b) { // a+a -> long a
+      const x = info(p), y = info(t);
+      out[out.length - 1] = vowel(x.b, { st: x.st || y.st, na: x.na || y.na, lo: true });
+      continue;
+    }
+    out.push(t);
+  }
+  while (out.length > 1 && isC(out.at(-1)) && out.at(-1) === out.at(-2)) out.pop();
+  // Break up clusters that are too long.
+  let run = 0; const fixed = [];
+  out.forEach((t, i) => {
+    run = isC(t) ? run + 1 : 0;
+    if (run === 4) { fixed.push('ə'); run = 1; }
+    fixed.push(t);
+  });
+  out = fixed;
+  if (!out.some(isV)) out.splice(1, 0, "'ə");
+  if (!out.some((t) => isV(t) && info(t).st)) { const i = out.findIndex(isV); out[i] = alter(out[i], { st: true }); }
+  return out;
+}
+
+const NASAL = { a: 'ã', e: 'ẽ', i: 'ĩ', o: 'õ', u: 'ũ', y: 'ỹ' };
+const ipa = (w) => {
+  const many = w.filter(isV).length > 1;
+  let s = w.map((t) => {
+    const x = info(t);
+    if (!x.v) return x.b;
+    return (many && x.st ? '\u0001' : '') + (x.na ? NASAL[x.b] || x.b + '\u0303' : x.b) + (x.lo ? 'ː' : '');
+  });
+  // Put the stress mark before the consonant that starts the stressed syllable.
+  const i = s.findIndex((c) => c[0] === '\u0001');
+  if (i >= 0) {
+    s[i] = s[i].slice(1);
+    let k = i;
+    if (k > 0 && isC(w[k - 1])) k--;
+    if (k > 0 && isC(w[k - 1]) && ['l', 'r', 'j', 'w'].includes(w[k]) && ['stop', 'fric'].includes(manner(w[k - 1]))) k--;
+    if (k === 1 && isC(w[0])) k = 0;
+    s.splice(k, 0, 'ˈ');
+  }
+  return s.join('');
+};
+
+const SPELL = {
+  'ʔ': '’', 'tʃ': 'ch', 'dʒ': 'j', 'ʃ': 'sh', 'ʒ': 'zh', 'θ': 'th', 'ð': 'dh', x: 'kh', 'ɣ': 'gh', 'ɸ': 'ph', 'β': 'bh',
+  'ŋ': 'ng', 'ɲ': 'ny', 'ʎ': 'ly', j: 'y',
+};
+const SPELL_V = { 'ə': 'ĕ', 'ɛ': 'è', 'ɔ': 'ò', y: 'ü', 'ø': 'ö' };
+const LONG = { a: 'ā', e: 'ē', i: 'ī', o: 'ō', u: 'ū' };
+/** A plain spelling for readers who do not know the phonetic alphabet. */
+const spell = (w) => w.map((t) => {
+  const x = info(t);
+  if (!x.v) return SPELL[x.b] || x.b;
+  if (x.na) return NASAL[x.b] || (SPELL_V[x.b] || x.b) + 'ñ';
+  if (x.lo) return LONG[x.b] || (SPELL_V[x.b] || x.b).repeat(2);
+  return SPELL_V[x.b] || x.b;
+}).join('');
+const capital = (s) => { const i = s.search(/\p{L}/u); return i < 0 ? s : s.slice(0, i) + s[i].toUpperCase() + s.slice(i + 1); };
+
+// ---- Distance between words: a weighted edit distance, 0 (same) to 1 (nothing shared) ----
+const MANNER_AT = { stop: 0, affr: .3, fric: .55, nasal: 1.4, lateral: 1.6, rhotic: 1.75, glide: 2.2 };
+function soundCost(a, b) {
+  if (a === b) return 0;
+  const x = info(a), y = info(b);
+  let c;
+  if (x.v !== y.v) {
+    const [vow, con] = x.v ? [x, y] : [y, x];
+    c = (con.b === 'j' && vow.height > .6 && !vow.back) || (con.b === 'w' && vow.height > .6 && vow.back) ? .35 : 1;
+  } else if (x.v) {
+    c = .45 * Math.abs(x.height - y.height) + .35 * Math.abs(x.back - y.back) + (x.round !== y.round ? .12 : 0)
+      + (x.lo !== y.lo ? .1 : 0) + (x.na !== y.na ? .12 : 0) + (x.st !== y.st ? .06 : 0);
+  } else {
+    c = .12 + .55 * Math.abs(x.place - y.place) + .4 * Math.min(1, Math.abs(MANNER_AT[x.manner] - MANNER_AT[y.manner])) + (x.voiced !== y.voiced ? .12 : 0);
+  }
+  return Math.min(1, c);
+}
+// Each sound gets a number, so that costs can sit in one flat table.
+const number = new Map(), letters = [], codes = new WeakMap(), costs = new Float64Array(256 * 256).fill(-1);
+function encode(w) {
+  let c = codes.get(w);
+  if (!c) codes.set(w, c = Uint8Array.from(w, (t) => { let n = number.get(t); if (n === undefined) { n = letters.push(t) - 1; number.set(t, n); } return n; }));
+  return c;
+}
+const costOf = (i, j) => { const k = i * 256 + j; let c = costs[k]; if (c < 0) c = costs[k] = soundCost(letters[i], letters[j]); return c; };
+const GAP = .62;
+let row = new Float64Array(64);
+function wordDistance(a, b) {
+  if (a === b) return 0;
+  const p = encode(a), q = encode(b), n = a.length, m = b.length;
+  if (m + 1 > row.length) row = new Float64Array(2 * m + 2);
+  for (let j = 0; j <= m; j++) row[j] = j * GAP;
+  for (let i = 1; i <= n; i++) {
+    let diag = row[0];
+    row[0] = i * GAP;
+    for (let j = 1; j <= m; j++) {
+      const up = row[j];
+      row[j] = Math.min(up + GAP, row[j - 1] + GAP, diag + costOf(p[i - 1], q[j - 1]));
+      diag = up;
+    }
+  }
+  return Math.min(1, row[m] / Math.max(n, m));
+}
+
+return { CONSONANTS, VOWELS, info, isV, isC, manner, vowel, alter, tidy, ipa, spell, capital, soundCost, wordDistance };
+})();
+M.laws = (() => {
+// Sound laws. Each one is a change that real languages made.
+// A law looks only at sounds, never at meaning, so it changes every word that fits.
+const { info, isV, isC, manner, alter, vowel, tidy } = M.phon;
+
+/** Rewrite each sound at the same time. f returns a token, a list of tokens, or undefined for "no change". */
+const each = (w, f) => w.flatMap((t, i) => { const r = f(t, w[i - 1], w[i + 1], i, w); return r === undefined ? [t] : r; });
+const table = (map) => (t) => map[t];
+const between = (map) => (w) => each(w, (t, p, n) => (isV(p) && isV(n) ? map[t] : undefined));
+const base = (t) => (isV(t) ? info(t).b : t);
+const front = (t) => ['i', 'e', 'ɛ', 'y', 'ø', 'j'].includes(base(t));
+const vow = (f) => (w) => each(w, (t, p, n, i) => { if (!isV(t)) return undefined; const r = f(info(t), p, n, i, w); return typeof r === 'string' ? alter(t, { b: r }) : r === undefined ? undefined : Array.isArray(r) ? r : alter(t, r); });
+const atEnd = (map) => (w) => each(w, (t, p, n) => (n === undefined ? map[t] : undefined));
+const nVowels = (w) => w.filter(isV).length;
+const stop = (t) => manner(t) === 'stop';
+const nasal = (t) => manner(t) === 'nasal';
+
+// [id, name, what happens, a real example, weight, function]
+const RAW = [
+  ['voicing', 'Voicing between vowels', 'p, t, k become b, d, g between vowels', 'Latin vita became Spanish vida, “life”', 1.3,
+    between({ p: 'b', t: 'd', k: 'g' })],
+  ['spirant', 'Softening between vowels', 'b, d, g lose their full closure between vowels', 'The b in Spanish lobo, “wolf”', 1.1,
+    between({ b: 'β', d: 'ð', g: 'ɣ' })],
+  ['fade', 'Loss of soft consonants', 'soft bh, dh, gh disappear between vowels', 'Latin credere became Spanish creer, “believe”', .9,
+    between({ 'β': [], 'ð': [], 'ɣ': [] })],
+  ['fricvoice', 'Fricative voicing', 'f, th, s become v, dh, z between vowels', 'English wolf, but wolves', 1,
+    between({ f: 'v', 'θ': 'ð', s: 'z', 'ʃ': 'ʒ', 'ɸ': 'β' })],
+  ['devoice', 'Final devoicing', 'voiced consonants lose their voice at the end of a word', 'German Hund ends in a t sound', 1.1,
+    atEnd({ b: 'p', d: 't', g: 'k', v: 'f', z: 's', 'ð': 'θ', 'ɣ': 'x', 'ʒ': 'ʃ', 'dʒ': 'tʃ', dz: 'ts', 'β': 'ɸ' })],
+  ['velarpal', 'Palatalisation of k and g', 'k and g become ch and j before front vowels', 'Latin centum became Italian cento, “hundred”', 1.3,
+    (w) => each(w, (t, p, n) => (n !== undefined && front(n) ? { k: 'tʃ', g: 'dʒ' }[t] : undefined))],
+  ['dentalpal', 'Palatalisation of t, d, s', 't, d, s become ch, j, sh before i', 'Japanese ti became chi', 1.1,
+    (w) => each(w, (t, p, n) => (n !== undefined && ['i', 'y', 'j'].includes(base(n)) ? { t: 'tʃ', d: 'dʒ', s: 'ʃ', z: 'ʒ', ts: 'tʃ' }[t] : undefined))],
+  ['grimm', 'Grimm’s chain', 'p, t, k become f, th, kh, and b, d, g move up to take their place', 'Latin pater and decem, English father and ten', .7,
+    (w) => each(w, (t, p) => (p !== undefined && (manner(p) === 'fric' || stop(p)) ? undefined : { p: 'f', t: 'θ', k: 'x', b: 'p', d: 't', g: 'k' }[t]))],
+  ['hgerman', 'High German shift', 'p, t, k gain friction: ts at the start of a word, f, s, kh after a vowel', 'English ten and water, German zehn and Wasser', .6,
+    (w) => each(w, (t, p, n) => (p === undefined ? { t: 'ts', p: 'pf' }[t] : isV(p) && n !== t && !(n && stop(n)) ? { p: 'f', t: 's', k: 'x' }[t] : undefined))],
+  ['polynesian', 'Hawaiian chain', 'k becomes a catch in the throat, and t moves back to replace k', 'Older tangata became Hawaiian kanaka, “person”', .5,
+    (w) => each(w, table({ k: 'ʔ', t: 'k', 'ŋ': 'n' }))],
+  ['stoh', 's becomes h', 's opens to h before a vowel', 'Latin septem, Greek hepta, “seven”', .7,
+    (w) => each(w, (t, p, n) => (t === 's' && isV(n) && (p === undefined || isV(p)) ? 'h' : undefined))],
+  ['xtoh', 'kh becomes h', 'kh weakens to h before a vowel', 'Old Germanic kh became the h of English horn', 1,
+    (w) => each(w, (t, p, n) => (t === 'x' && isV(n) ? 'h' : undefined))],
+  ['hloss', 'Loss of h', 'h disappears', 'Latin homo became Italian uomo, “man”', 1,
+    (w) => each(w, table({ h: [] }))],
+  ['glottloss', 'Loss of the glottal stop', 'the catch in the throat disappears', 'Tongan keeps it in many words where Māori lost it', .8,
+    (w) => each(w, table({ 'ʔ': [] }))],
+  ['rhotacism', 'Rhotacism', 's and z become r between vowels', 'Latin flos, “flower”, but floris, “of a flower”', .7,
+    between({ s: 'r', z: 'r' })],
+  ['ltor', 'l becomes r', 'l becomes r between vowels', 'Latin salire became Romanian sări, “jump”', .5,
+    between({ l: 'r' })],
+  ['nlloss', 'Loss of n and l between vowels', 'n and l disappear between vowels', 'Latin luna became Portuguese lua, “moon”', .4,
+    between({ n: [], l: [] })],
+  ['ptof', 'p opens', 'p becomes a soft ph', 'The first of two steps from older pana to Japanese hana, “flower”', .7,
+    (w) => each(w, (t, p, n) => (t === 'p' && n !== 'p' && p !== 'p' && !(p && nasal(p)) ? 'ɸ' : undefined))],
+  ['phtoh', 'ph becomes h', 'soft ph becomes h before a vowel', 'The second step from older pana to Japanese hana', .7,
+    (w) => each(w, (t, p, n) => (t === 'ɸ' && isV(n) ? 'h' : undefined))],
+  ['bilabial', 'Lip sounds move to the teeth', 'soft ph and bh become f and v', 'Latin b between vowels became the v of Italian cavallo, “horse”', .9,
+    (w) => each(w, table({ 'ɸ': 'f', 'β': 'v' }))],
+  ['wtov', 'w becomes v', 'w becomes v before a vowel', 'Latin vinum began with w. Italian vino begins with v', .9,
+    (w) => each(w, (t, p, n) => (t === 'w' && isV(n) && !isC(p) ? 'v' : undefined))],
+  ['wtogw', 'w gains a g', 'w becomes gw at the start of a word', 'Germanic werra became Spanish guerra, “war”', .4,
+    (w) => each(w, (t, p, n) => (t === 'w' && p === undefined && isV(n) ? ['g', 'w'] : undefined))],
+  ['kwtop', 'kw becomes p', 'kw becomes p, and gw becomes b', 'Latin aqua became Romanian apă, “water”', .8,
+    (w) => each(w, (t, p, n) => ((t === 'k' || t === 'g') && n === 'w' ? { k: 'p', g: 'b' }[t] : t === 'w' && (p === 'k' || p === 'g') ? [] : undefined))],
+  ['jtodj', 'y hardens', 'y becomes j at the start of a word', 'Latin iam became Italian già, “already”', .6,
+    (w) => each(w, (t, p, n) => (t === 'j' && p === undefined && isV(n) ? 'dʒ' : undefined))],
+  ['thstop', 'th hardens', 'th becomes t, and dh becomes d', 'Old Norse þrír became Swedish tre, “three”', .9,
+    (w) => each(w, table({ 'θ': 't', 'ð': 'd' }))],
+  ['deaffric', 'ch becomes sh', 'ch, j, ts, pf lose their first half', 'Old French chant began with ch. Modern French begins with sh', .8,
+    (w) => each(w, table({ 'tʃ': 'ʃ', 'dʒ': 'ʒ', ts: 's', dz: 'z', pf: 'f' }))],
+  ['shtokh', 'sh moves back', 'sh becomes kh', 'Older Spanish dixo, with sh, became dijo, “said”', .4,
+    (w) => each(w, table({ 'ʃ': 'x', 'ʒ': 'ɣ' }))],
+  ['ghglide', 'gh becomes a glide', 'gh becomes y beside front vowels, and w elsewhere', 'Old English dæg became day', .8,
+    (w) => each(w, (t, p, n) => (t === 'ɣ' ? ((p !== undefined && front(p)) || (n !== undefined && front(n)) ? 'j' : 'w') : undefined))],
+  ['lvocal', 'l becomes w', 'l becomes w before a consonant or at the end of a word', 'Latin alba became French aube, “dawn”', .7,
+    (w) => each(w, (t, p, n) => (t === 'l' && isV(p) && !isV(n) && n !== 'l' ? 'w' : undefined))],
+  ['rloss', 'Loss of r after vowels', 'r disappears after a vowel, and the vowel becomes long', 'car in the English of London', .6,
+    (w) => each(w, (t, p, n, i) => (t === 'r' && isV(p) && !isV(n) ? [] : isV(t) && n === 'r' && !isV(w[i + 2]) ? alter(t, { lo: true }) : undefined))],
+  ['cltocj', 'l becomes y after a consonant', 'pl, kl, fl become py, ky, fy', 'Latin planum became Italian piano, “flat”', .7,
+    (w) => each(w, (t, p, n) => (t === 'l' && isC(p) && p !== 'l' && manner(p) !== 'glide' && isV(n) ? 'j' : undefined))],
+  ['prothesis', 'A vowel before s', 'words that start with s and a consonant gain an e', 'Latin schola became Spanish escuela, “school”', .7,
+    (w) => (w[0] === 's' && isC(w[1]) && manner(w[1]) !== 'glide' ? ['e', ...w] : w)],
+  ['knloss', 'Simpler starts', 'the first consonant is lost when a word starts with a stop and a nasal, or with two stops', 'The silent k in English knee', .9,
+    (w) => (stop(w[0]) && isC(w[1]) && (nasal(w[1]) || stop(w[1]) || manner(w[1]) === 'fric') ? w.slice(1) : w)],
+  ['degem', 'Double consonants shorten', 'double consonants become single', 'Latin gutta became Spanish gota, “drop”', .9,
+    (w) => each(w, (t, p) => (isC(t) && t === p ? [] : undefined))],
+  ['assim', 'Assimilation', 'the first of two stops becomes equal to the second', 'Latin octo became Italian otto, “eight”', 1,
+    (w) => each(w, (t, p, n) => (n !== undefined && stop(t) && ['stop', 'affr', 'fric'].includes(manner(n)) && t !== n ? n : undefined))],
+  ['ktjt', 'k melts before t', 'k becomes y before another consonant', 'Latin noctem became French nuit, “night”', .6,
+    (w) => each(w, (t, p, n) => (['k', 'g', 'x'].includes(t) && isV(p) && isC(n) && n !== t && !['w', 'j'].includes(n) ? 'j' : undefined))],
+  ['nasplace', 'Nasals match their neighbour', 'm, n, ng move to the place of the next stop', 'Latin in- became im- in impossibilis', 1,
+    (w) => each(w, (t, p, n) => { if (!nasal(t) || n === undefined || !stop(n)) return undefined; const x = { p: 'm', b: 'm', t: 'n', d: 'n', k: 'ŋ', g: 'ŋ' }[n]; return x && x !== t ? x : undefined; })],
+  ['epenstop', 'A stop slips in', 'b or d appears between a nasal and r or l', 'Old English thunor became thunder', .9,
+    (w) => each(w, (t, p, n) => ((t === 'm' || t === 'n') && (n === 'r' || n === 'l') ? [t, t === 'm' ? 'b' : 'd'] : undefined))],
+  ['fintoglot', 'Final stops close in the throat', 'p, t, k at the end of a word become a glottal stop', 'Final stops did this in Burmese', .5,
+    atEnd({ p: 'ʔ', t: 'ʔ', k: 'ʔ' })],
+  ['finloss', 'Loss of final consonants', 'a stop or s at the end of a word disappears', 'The silent t in French petit, “small”', .5,
+    (w) => (nVowels(w) && w.length > 2 && isV(w.at(-2)) && ['p', 't', 'k', 'b', 'd', 'g', 's', 'z', 'h', 'x', 'θ'].includes(w.at(-1)) ? w.slice(0, -1) : w)],
+  ['finnas', 'Final nasals merge', 'm and ng become n at the end of a word', 'Latin cum became Spanish con, “with”', .8,
+    atEnd({ m: 'n', 'ŋ': 'n', 'ɲ': 'n' })],
+  ['nasalise', 'Nasal vowels', 'a vowel takes the nasal sound, and the n or m after it is lost', 'French bon, “good”', .7,
+    (w) => each(w, (t, p, n, i) => (isV(t) && n !== undefined && nasal(n) && !isV(w[i + 2]) && !(w[i + 2] && nasal(w[i + 2])) ? alter(t, { na: true }) : nasal(t) && isV(p) && !isV(n) && !(n && nasal(n)) ? [] : undefined))],
+  ['denasal', 'Nasal vowels become plain', 'nasal vowels lose their nasal sound', 'Old Slavic zǫbŭ became Russian zub, “tooth”', .6,
+    vow((x) => (x.na ? { na: false } : undefined))],
+  ['apocope', 'Loss of final vowels', 'a short unstressed vowel at the end of a word disappears', 'Latin mare became Spanish mar, “sea”', .9,
+    (w) => { const e = info(w.at(-1)); return e.v && !e.st && !e.lo && nVowels(w) > 1 && isC(w.at(-2)) && (isV(w.at(-3)) || ['nasal', 'lateral', 'rhotic'].includes(manner(w.at(-3)))) ? w.slice(0, -1) : w; }],
+  ['syncope', 'Loss of middle vowels', 'a short unstressed vowel inside a word disappears', 'Latin tabula became French table', .9,
+    (w) => { const i = w.findIndex((t, k) => k > 1 && k < w.length - 2 && isV(t) && !info(t).st && !info(t).lo && isC(w[k - 1]) && isC(w[k + 1]) && isV(w[k - 2]) && isV(w[k + 2])); return i < 0 ? w : w.filter((_, k) => k !== i); }],
+  ['reduce', 'Weak vowels', 'unstressed e, o, a become a short, dull vowel', 'The first vowel in English about', .7,
+    vow((x) => (!x.st && !x.lo && ['e', 'o', 'a', 'ɛ', 'ɔ'].includes(x.b) ? { b: 'ə', na: x.na } : undefined))],
+  ['schwaloss', 'Loss of the dull vowel', 'the short, dull vowel disappears at the end of a word', 'Middle English name had two syllables', 1.2,
+    (w) => { const e = info(w.at(-1)); return e.v && e.b === 'ə' && !e.st && nVowels(w) > 1 && !(isC(w.at(-2)) && isC(w.at(-3)) && isC(w.at(-4))) ? w.slice(0, -1) : w; }],
+  ['schwafull', 'Dull vowel becomes full', 'the short, dull vowel becomes a full e', 'Hebrew shva is often said as e today', .4,
+    vow((x) => (x.b === 'ə' ? 'e' : undefined))],
+  ['umlaut', 'Umlaut', 'a, o, u move forward when the next syllable has i', 'English mouse, but mice', 1.1,
+    (w) => each(w, (t, p, n, i) => { if (!isV(t)) return undefined; const x = info(t), k = w.findIndex((s, j) => j > i && isV(s)); const hasI = (k > 0 && base(w[k]) === 'i') || w.slice(i + 1, k > 0 ? k : i + 1).includes('j'); return hasI && { a: 'e', o: 'ø', u: 'y', 'ɔ': 'ø' }[x.b] ? alter(t, { b: { a: 'e', o: 'ø', u: 'y', 'ɔ': 'ø' }[x.b] }) : undefined; })],
+  ['unround', 'Rounded front vowels flatten', 'ü becomes i, and ö becomes e', 'Greek y came to sound like i', .8,
+    vow((x) => ({ y: 'i', 'ø': 'e' }[x.b]))],
+  ['greatshift', 'Great vowel shift', 'long vowels rise one step, and long i and u break into ay and aw', 'Middle English hūs became house', .8,
+    vow((x) => { if (!x.lo || x.na) return undefined; const up = { a: 'ɛ', 'ɛ': 'e', e: 'i', 'ɔ': 'o', o: 'u', 'ø': 'y' }[x.b]; return up || (x.b === 'i' ? [vowel('a', { st: x.st }), 'j'] : x.b === 'u' ? [vowel('a', { st: x.st }), 'w'] : undefined); })],
+  ['breaking', 'Vowel breaking', 'stressed e and o break into ye and wo', 'Latin petra became Italian pietra, “stone”', .8,
+    vow((x, p) => (x.st && !x.lo && !x.na && p !== 'j' && p !== 'w' ? { e: ['j', "'ɛ"], 'ɛ': ['j', "'ɛ"], o: ['w', "'ɔ"], 'ɔ': ['w', "'ɔ"] }[x.b] : undefined))],
+  ['monoph', 'Diphthongs become simple', 'ay becomes long e, and aw becomes long o', 'Latin aurum became Italian oro, “gold”', 1.1,
+    (w) => each(w, (t, p, n, i) => { const glided = (k) => isV(w[k]) && ['a', 'ɛ', 'ɔ', 'e', 'o'].includes(base(w[k])) && (w[k + 1] === 'j' || w[k + 1] === 'w') && !isV(w[k + 2]); if (glided(i)) return alter(t, { b: n === 'j' ? 'e' : 'o', lo: true }); return i > 0 && glided(i - 1) ? [] : undefined; })],
+  ['shorten', 'Loss of vowel length', 'long vowels become short', 'Latin had long vowels. Spanish does not', .5,
+    vow((x) => (x.lo ? { lo: false } : undefined))],
+  ['openlong', 'Lengthening', 'a stressed vowel becomes long when one consonant and a vowel follow', 'Middle English nama became nāme', .7,
+    vow((x, p, n, i, w) => (x.st && !x.lo && isC(n) && isV(w[i + 2]) ? { lo: true } : undefined))],
+  ['complong', 'A lost sound leaves length', 'h, kh, gh or the glottal stop is lost after a vowel, and the vowel becomes long', 'The silent gh in English night', .9,
+    (w) => each(w, (t, p, n, i) => { const gone = (s, a) => ['h', 'x', 'ɣ', 'ʔ'].includes(s) && !isV(a); return isV(t) && n !== undefined && gone(n, w[i + 2]) ? alter(t, { lo: true }) : gone(t, n) && isV(p) ? [] : undefined; })],
+  ['ufront', 'u moves forward', 'u becomes ü', 'Latin luna became French lune, “moon”', .5,
+    vow((x) => (x.b === 'u' ? 'y' : undefined))],
+  ['aback', 'Long a moves back', 'long a becomes long ò', 'Old English stān became stone', .7,
+    vow((x) => (x.b === 'a' && x.lo ? 'ɔ' : undefined))],
+  ['afront', 'a moves forward', 'stressed a becomes è before a single consonant', 'Latin mare became French mer, “sea”', .6,
+    vow((x, p, n, i, w) => (x.b === 'a' && x.st && !x.na && isC(n) && n !== 'w' && !isC(w[i + 2]) ? 'ɛ' : undefined))],
+  ['lower', 'High vowels fall', 'short i and u become e and o', 'Latin pira became Spanish pera, “pear”', .7,
+    vow((x) => (!x.lo ? { i: 'e', u: 'o', y: 'ø' }[x.b] : undefined))],
+  ['raiseweak', 'Weak vowels rise', 'unstressed e and o become i and u', 'The last vowel in Portuguese vinho, “wine”', .7,
+    vow((x) => (!x.st && !x.lo ? { e: 'i', o: 'u' }[x.b] : undefined))],
+  ['midmerge', 'Open vowels merge', 'è and ò become e and o', 'Spanish has one e where Italian has two', .8,
+    vow((x) => ({ 'ɛ': 'e', 'ɔ': 'o' }[x.b]))],
+  ['harmony', 'Vowel harmony', 'an unstressed vowel copies the front or back position of the vowel before it', 'Turkish evler, “houses”, but atlar, “horses”', .5,
+    (w) => { let prev = null; return w.map((t) => { if (!isV(t)) return t; const x = info(t); let r = t; if (prev && !x.st) { if (info(prev).back === 1) r = alter(t, { b: { i: 'u', e: 'o', 'ɛ': 'ɔ', y: 'u', 'ø': 'o' }[x.b] || x.b }); else if (info(prev).back === 0) r = alter(t, { b: { u: 'y', o: 'ø' }[x.b] || x.b }); } prev = r; return r; }); }],
+  ['glideform', 'Vowels in contact', 'i and u become y and w before another vowel', 'Latin filia, “daughter”, became filya on its way to Italian figlia', 1.2,
+    (w) => each(w, (t, p, n) => (isV(t) && !info(t).st && !info(t).lo && isV(n) && !['j', 'w'].includes(p) ? { i: 'j', e: 'j', u: 'w', o: 'w', y: 'j' }[base(t)] : undefined))],
+  ['contract', 'Contraction', 'two vowels in contact become one long vowel', 'Greek timaomen became timōmen, “we honour”', 1.2,
+    (w) => { const i = w.findIndex((t, k) => isV(t) && isV(w[k + 1])); if (i < 0) return w; const a = info(w[i]), b = info(w[i + 1]); const keep = a.st || !b.st ? a : b; return [...w.slice(0, i), vowel(keep.b, { st: a.st || b.st, na: a.na || b.na, lo: true }), ...w.slice(i + 2)]; }],
+  ['hiatus', 'A glide fills the gap', 'y or w appears between two vowels', 'Many speakers say “cowoperate” for cooperate', .5,
+    (w) => each(w, (t, p, n) => (isV(t) && isV(n) ? [t, info(t).back === 1 || (info(t).back !== 0 && info(n).back === 1) ? 'w' : 'j'] : undefined))],
+  ['yod', 'y melts into consonants', 'ny becomes a single soft n, and ly a single soft l', 'Latin vinea became Spanish viña, “vineyard”', 1.1,
+    (w) => each(w, (t, p, n) => (n === 'j' && (t === 'n' || t === 'l') ? { n: 'ɲ', l: 'ʎ' }[t] : t === 'j' && (p === 'n' || p === 'l') ? [] : undefined))],
+  ['yodstop', 'y hardens a consonant', 'ty, ky, sy become ch, ch, sh', 'The ch in English nature', 1,
+    (w) => each(w, (t, p, n) => (n === 'j' && { t: 1, k: 1, d: 1, g: 1, s: 1 }[t] ? { t: 'tʃ', k: 'tʃ', d: 'dʒ', g: 'dʒ', s: 'ʃ' }[t] : t === 'j' && { t: 1, k: 1, d: 1, g: 1, s: 1 }[p] ? [] : undefined))],
+  ['lytoy', 'Soft l becomes y', 'soft l becomes y', 'Spanish llave, “key”, in most of the Spanish-speaking world', .9,
+    (w) => each(w, table({ 'ʎ': 'j' }))],
+  ['metath', 'r changes places', 'r and the vowel after it change places before a consonant', 'Old English brid became bird', .5,
+    (w) => { const i = w.findIndex((t, k) => t === 'r' && isC(w[k - 1]) && isV(w[k + 1]) && isC(w[k + 2]) && w[k + 2] !== 'r' && !(w[k + 3] && isC(w[k + 3]))); return i < 0 ? w : [...w.slice(0, i), w[i + 1], 'r', ...w.slice(i + 2)]; }],
+  ['ngloss', 'ng becomes n', 'ng becomes n', 'Tongan tangata, Hawaiian kanaka, “person”', .5,
+    (w) => each(w, (t, p, n) => (t === 'ŋ' && n !== 'k' && n !== 'g' ? 'n' : undefined))],
+];
+
+const LAWS = RAW.map(([id, name, what, real, weight, f], index) => ({ id, index, name, what, real, weight, f }));
+const LAW = Object.fromEntries(LAWS.map((l) => [l.id, l]));
+const same = (a, b) => a.length === b.length && a.every((t, i) => t === b[i]);
+/** Apply a law to one word. Returns the same array when nothing changes. */
+function applyLaw(law, w) {
+  const raw = law.f(w);
+  if (same(raw, w)) return w;
+  const out = tidy(raw);
+  return same(out, w) ? w : out;
+}
+
+return { LAWS, LAW, same, applyLaw };
+})();
+M.lexicon = (() => {
+// The vocabulary: 100 basic meanings, the ways a lost word can be replaced, and the first language.
+const { tidy, isV, isC } = M.phon;
+
+const CONCEPTS = `I you we one two three four five
+water fire sun moon star stone river sea hill forest tree leaf root wind rain snow smoke ash night day path island
+person man woman child mother father brother sister name
+head eye ear nose mouth tooth tongue hand foot heart blood bone skin horn tail feather
+dog fish bird snake goat louse egg
+house door boat net pot knife rope salt honey milk bread meat seed
+song word god dream
+eat drink see hear know sleep die come go give say sing burn
+big small long white black red new old good cold warm full dry sweet`.split(/\s+/);
+const C = Object.fromEntries(CONCEPTS.map((c, i) => [c, i]));
+
+// Two words that can join to replace a lost one. The first is the describing word.
+const COMPOUNDS = {
+  water: ['good drink', 'river drink'], fire: ['warm god', 'burn small'], sun: ['day eye', 'day god', 'warm eye'], moon: ['night sun', 'night eye', 'white sun'],
+  star: ['night fire', 'night seed', 'small moon'], stone: ['hill bone', 'old bone'], river: ['long water', 'go water'], sea: ['salt water', 'big water', 'old water'],
+  hill: ['big stone', 'stone head'], forest: ['tree house', 'big tree', 'black tree'], tree: ['big root', 'leaf bone'], leaf: ['tree skin', 'tree feather', 'tree ear'],
+  root: ['tree foot', 'tree tail'], wind: ['god song', 'go cold'], rain: ['god water', 'small water'], snow: ['white rain', 'cold feather', 'cold ash'],
+  smoke: ['fire tail', 'fire feather'], ash: ['fire snow', 'old fire', 'fire bone'], night: ['black day', 'star day'], day: ['white night', 'sun path'],
+  path: ['foot river', 'long foot'], island: ['sea stone', 'sea hill'], person: ['word man', 'fire child'], man: ['house father', 'big child'], woman: ['house mother', 'good mother'],
+  child: ['small person', 'new person', 'milk person'], mother: ['milk woman', 'old sister'], father: ['old man', 'big brother'], brother: ['milk man', 'house child'], sister: ['milk child', 'house woman'],
+  name: ['good word', 'person word'], head: ['eye pot', 'bone pot'], eye: ['see star', 'small sun'], ear: ['head leaf', 'hear leaf'], nose: ['mouth hill', 'head horn'],
+  mouth: ['tooth door', 'bread door', 'word door'], tooth: ['mouth stone', 'eat bone'], tongue: ['mouth fish', 'word tail', 'salt knife'], hand: ['five root', 'give foot'], foot: ['go hand', 'path hand'],
+  heart: ['blood pot', 'blood stone'], blood: ['red water', 'heart water'], bone: ['blood stone', 'white tree'], skin: ['bone house', 'meat leaf'], horn: ['goat knife', 'head tooth'],
+  tail: ['dog rope', 'small rope'], feather: ['bird leaf', 'bird skin'], dog: ['house brother', 'tooth brother'], fish: ['water bird', 'net meat'], bird: ['wind child', 'feather person'],
+  snake: ['long tail', 'path rope', 'cold rope'], goat: ['hill milk', 'horn dog'], louse: ['head seed', 'small skin'], egg: ['bird stone', 'bird seed', 'white stone'],
+  house: ['fire skin', 'sleep boat'], door: ['house mouth', 'house eye'], boat: ['sea house', 'fish house', 'water tree'], net: ['fish rope', 'fish house'], pot: ['fire house', 'bread house'],
+  knife: ['stone tooth', 'meat tooth'], rope: ['long skin', 'long root'], salt: ['sea snow', 'sea ash'], honey: ['sweet blood', 'tree milk', 'sweet water'], milk: ['white water', 'child water'],
+  bread: ['fire seed', 'ash stone'], meat: ['goat bread', 'red bread'], seed: ['small egg', 'bread egg'], song: ['god word', 'long word'], word: ['mouth bird', 'tongue seed'],
+  god: ['old father', 'night father', 'sea father'], dream: ['night song', 'sleep eye', 'sleep path'], eat: ['bread go', 'tooth give'], drink: ['water give', 'water eat'],
+  see: ['eye go', 'eye give'], hear: ['ear give', 'ear go'], know: ['good see', 'old see'], sleep: ['night go', 'dream go'], die: ['long sleep', 'cold go'], come: ['house go', 'new go'],
+  go: ['path give', 'foot give'], give: ['hand go', 'hand come'], say: ['word give', 'mouth go'], sing: ['song give', 'bird say'], burn: ['fire eat', 'fire go'],
+  big: ['hill old', 'sea full'], small: ['new seed', 'louse seed'], long: ['path big', 'river big'], white: ['snow new', 'milk skin'], black: ['night skin', 'ash skin'], red: ['blood skin', 'blood new'],
+  new: ['day white', 'leaf small'], old: ['long day', 'bone dry'], good: ['heart full', 'sweet full'], cold: ['snow full', 'wind full'], warm: ['sun full', 'fire good'], full: ['pot big', 'big good'],
+  dry: ['ash old', 'salt old'], sweet: ['honey full', 'honey good'], three: ['two one'], four: ['two two'], five: ['hand full'], we: ['I you'],
+};
+const compoundsOf = CONCEPTS.map((c) => (COMPOUNDS[c] || []).map((s) => s.split(' ').map((x) => C[x])).filter((p) => p.every((x) => x !== undefined)));
+
+// A word can also slide from a near meaning, usually with "small" added, as Latin auricula ("little ear") became French oreille.
+const NEAR = `sun:day day:sun moon:night star:fire stone:hill river:water sea:water hill:stone forest:tree tree:forest leaf:feather root:foot wind:cold rain:water snow:white smoke:ash ash:smoke
+night:black path:river island:stone person:man man:father woman:mother child:small mother:woman father:man brother:child sister:woman name:word head:pot,horn eye:see ear:leaf,hear nose:horn
+mouth:door,bone tooth:horn,bone tongue:word hand:foot foot:root heart:stone blood:red bone:horn skin:leaf horn:tooth tail:rope feather:leaf dog:goat fish:snake bird:feather snake:tail
+goat:milk louse:seed egg:seed,stone house:door door:mouth boat:pot net:rope pot:head knife:tooth rope:tail salt:sea honey:sweet milk:honey bread:seed meat:bread seed:egg song:word word:name god:father
+dream:sleep eat:tooth drink:water see:eye hear:ear know:see sleep:dream die:sleep,go come:go go:foot give:hand say:word sing:song burn:fire big:full small:child long:big white:snow,day black:night,ash
+red:blood new:good old:father good:sweet cold:snow warm:fire full:big dry:ash sweet:honey`;
+const nearTo = CONCEPTS.map(() => []);
+for (const item of NEAR.split(/\s+/)) { const [a, b] = item.split(':'); nearTo[C[a]] = b.split(',').map((x) => C[x]).filter((x) => x !== undefined); }
+
+const PLACE_FIRST = 'white black red old new big small long cold good sweet dry stone goat bird fish snake salt honey star wind snow moon sun ash god two three horn mother father'.split(' ');
+const PLACE_LAST = 'stone river hill forest tree house path door boat water island horn fire'.split(' ');
+const placePair = (rng) => { for (;;) { const a = C[rng.pick(PLACE_FIRST)], b = C[rng.pick(PLACE_LAST)]; if (a !== b) return [a, b]; } };
+
+/** Join two words into one. The first keeps its stress. */
+const join = (a, b) => tidy([...a, ...b.map((t) => (isV(t) ? t.replace("'", '') : t))]);
+
+const SHORT = new Set('I you we one two eat go come give die say'.split(' '));
+
+/** Invent the first language: choose its sounds, then fill the vocabulary. */
+function makeProto(rng) {
+  const stops = rng.pick([['p', 't', 'k'], ['p', 't', 'k', 'b', 'd', 'g'], ['p', 't', 'k', 'b', 'd', 'g'], ['p', 't', 'k', 'ʔ'], ['t', 'k', 'b', 'd', 'g']]);
+  const cons = [...stops, 'm', 'n', ...rng.pick([['s'], ['s', 'h'], ['s', 'x']]), ...rng.pick([['l', 'r'], ['l', 'r'], ['r'], ['l']]), ...rng.pick([['j', 'w'], ['w'], ['j', 'w']]), ...(rng.chance(.5) ? ['ŋ'] : [])];
+  const vows = rng.pick([['a', 'i', 'u'], ['a', 'e', 'i', 'o', 'u'], ['a', 'e', 'i', 'o', 'u'], ['a', 'e', 'i', 'u']]);
+  const long = rng.chance(.55) ? .16 : 0;
+  const clusters = rng.chance(.55) ? .14 : 0;
+  const codas = rng.chance(.8) ? .3 : 0;
+  const stress = rng.pick(['first', 'penult', 'penult']);
+  const coda = ['n', 'm', 's', 'l', 'r', 't', 'k'].filter((c) => cons.includes(c));
+  const cw = new Map(cons.map((c) => [c, rng.range(.4, 1.6)])), vw = new Map(vows.map((v) => [v, v === 'a' ? 1.7 : rng.range(.6, 1.3)]));
+  const cPick = () => rng.weighted(cons, (c) => cw.get(c)), vPick = () => rng.weighted(vows, (v) => vw.get(v));
+  const seen = new Set();
+  const words = CONCEPTS.map((name) => {
+    for (let guard = 0; ; guard++) {
+      const n = SHORT.has(name) && guard < 40 ? rng.pick([1, 1, 2]) : rng.pick([2, 2, 2, 2, 3]);
+      const st = stress === 'first' ? 0 : Math.max(0, n - 2);
+      const w = [];
+      for (let s = 0; s < n; s++) {
+        if (s > 0 || rng.chance(.88)) {
+          const c = cPick();
+          if (clusters && rng.chance(clusters) && isC(c)) {
+            const liquid = ['l', 'r'].filter((x) => cons.includes(x));
+            if (c === 's') w.push('s', rng.pick(stops.filter((x) => x !== 'ʔ' && x !== 'b' && x !== 'd' && x !== 'g')));
+            else if (stops.includes(c) && c !== 'ʔ' && (s === 0 || isV(w.at(-1)))) w.push(c, rng.pick(liquid));
+            else w.push(c);
+          } else w.push(c);
+        }
+        w.push((s === st ? "'" : '') + vPick() + (rng.chance(long) ? ':' : ''));
+        if (rng.chance(s < n - 1 ? codas * .8 : codas)) w.push(rng.pick(coda));
+      }
+      const form = tidy(w), key = form.join(' ');
+      if (seen.has(key) || form.length < 2) continue;
+      seen.add(key);
+      return form;
+    }
+  });
+  return { words, cons, vows, stress, long: long > 0, clusters: clusters > 0, codas: codas > 0 };
+}
+
+return { CONCEPTS, C, compoundsOf, nearTo, placePair, join, makeProto };
+})();
+M.island = (() => {
+// The island: height, coast, rivers, places to live, and how hard it is to walk or sail between them.
+const W = 300;
+const H = 225;
+
+function noise2(rng) {
+  const g = new Float32Array(65536).map(() => rng.next());
+  const at = (x, y) => g[((y & 255) << 8) | (x & 255)];
+  return (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), s = (t) => t * t * (3 - 2 * t), u = s(x - xi), v = s(y - yi);
+    return (at(xi, yi) * (1 - u) + at(xi + 1, yi) * u) * (1 - v) + (at(xi, yi + 1) * (1 - u) + at(xi + 1, yi + 1) * u) * v;
+  };
+}
+class Heap {
+  constructor() { this.k = []; this.v = []; }
+  get size() { return this.k.length; }
+  push(k, v) {
+    const K = this.k, V = this.v; let i = K.length; K.push(k); V.push(v);
+    while (i) { const p = (i - 1) >> 1; if (K[p] <= k) break; K[i] = K[p]; V[i] = V[p]; i = p; }
+    K[i] = k; V[i] = v;
+  }
+  pop() {
+    const K = this.k, V = this.v, top = [K[0], V[0]], k = K.pop(), v = V.pop(), n = K.length;
+    if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && K[c + 1] < K[c]) c++; if (K[c] >= k) break; K[i] = K[c]; V[i] = V[c]; i = c; } K[i] = k; V[i] = v; }
+    return top;
+  }
+}
+const STEPS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+
+function makeIsland(rng, maxSites = 36) {
+  const n = noise2(rng), N = W * H;
+  const ox = rng.range(0, 200), oy = rng.range(0, 200), angle = rng.range(-.7, .7), bend = rng.range(-.35, .35);
+  const fbm = (x, y, o = 5) => { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { s += a * n(x * f, y * f); a *= .5; f *= 2.03; } return s; };
+  const h = new Float32Array(N);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const u = (x / W - .5) * 2, v = (y / H - .5) * 2;
+    const ru = u * Math.cos(angle) + v * Math.sin(angle), rv = -u * Math.sin(angle) + v * Math.cos(angle) + bend * (u * u - .3);
+    const edge = Math.max(Math.abs(u), Math.abs(v));
+    const body = 1 - Math.hypot(ru / .97, rv / .8) ** 1.7 + (fbm(ox + x / 42, oy + y / 42) - .5) * 1.75;
+    const ridge = (1 - Math.abs(fbm(oy + x / 58, ox + y / 58, 4) - .47) * 7) * .62 + fbm(ox + x / 22, y / 22, 3) * .25;
+    h[y * W + x] = body - .36 - Math.max(0, edge - .8) * 7 + Math.max(0, ridge) * Math.min(1, Math.max(0, body - .35)) * .9;
+  }
+  // Drop small specks of land and fill small lakes.
+  const seen = new Uint8Array(N);
+  const flood = (start, land) => { const c = [start]; seen[start] = 1; for (let i = 0; i < c.length; i++) { const p = c[i], x = p % W; for (const q of [x ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) if (q >= 0 && q < N && !seen[q] && (h[q] > 0) === land) { seen[q] = 1; c.push(q); } } return c; };
+  for (let p = 0; p < N; p++) if (!seen[p]) { const land = h[p] > 0, c = flood(p, land); if (land ? c.length < 260 : c.length < 900) for (const q of c) h[q] = land ? -.05 : .02; }
+  let top = 0; for (const v of h) top = Math.max(top, v);
+  for (let p = 0; p < N; p++) if (h[p] > 0) h[p] = (h[p] / top) ** 1.15;
+
+  // Distance to the sea, then rivers that run downhill.
+  const coast = new Float32Array(N).fill(1e9), hp0 = new Heap();
+  for (let p = 0; p < N; p++) if (h[p] <= 0) { coast[p] = 0; hp0.push(0, p); }
+  while (hp0.size) { const [d, p] = hp0.pop(); if (d > coast[p]) continue; const x = p % W; for (const [dx, dy, l] of STEPS) { const nx = x + dx, q = p + dx + dy * W; if (nx < 0 || nx >= W || q < 0 || q >= N) continue; if (d + l < coast[q]) { coast[q] = d + l; hp0.push(d + l, q); } } }
+  // Priority flood: every land cell learns which neighbour leads down to the sea.
+  const down = new Int32Array(N).fill(-1), done = new Uint8Array(N), hp = new Heap(), order = [];
+  for (let p = 0; p < N; p++) if (h[p] <= 0) { done[p] = 1; hp.push(h[p] - 1, p); }
+  while (hp.size) { const [d, p] = hp.pop(); if (h[p] > 0) order.push(p); const x = p % W; for (const [dx, dy] of STEPS) { const nx = x + dx, q = p + dx + dy * W; if (nx < 0 || nx >= W || q < 0 || q >= N || done[q]) continue; done[q] = 1; down[q] = p; hp.push(Math.max(d, h[q] + .004 * ((q * 7919) % 13) / 13), q); } }
+  const flow = new Float32Array(N).fill(1);
+  for (let i = order.length - 1; i >= 0; i--) if (down[order[i]] >= 0) flow[down[order[i]]] += flow[order[i]];
+  const RIVER = 330, onRiver = new Uint8Array(N), rivers = [];
+  const heads = order.filter((p) => flow[p] >= RIVER && !STEPS.some(([dx, dy]) => { const q = p + dx + dy * W; return down[q] === p && flow[q] >= RIVER; }));
+  for (const s of heads.sort((a, b) => coast[b] - coast[a])) { const line = []; let p = s; while (p >= 0) { line.push([p % W, Math.floor(p / W), flow[p]]); if (onRiver[p] || h[p] <= 0) break; onRiver[p] = 1; p = down[p]; } if (line.length > 1) rivers.push(line); }
+
+  // The cost to cross each cell.
+  const cost = new Float32Array(N);
+  for (let p = 0; p < N; p++) {
+    const slope = h[p] > 0 && p % W && p > W ? Math.hypot(h[p] - h[p - 1], h[p] - h[p - W]) : 0;
+    cost[p] = h[p] <= 0 ? (h[p] > -.5 ? .75 : 1.5) : (1 + 7 * h[p] ** 1.6 + 26 * slope) * (onRiver[p] ? .55 : 1);
+  }
+  const walk = (starts, landOnly, limit = 1e9) => {
+    const d = new Float32Array(N).fill(1e9), who = new Int16Array(N).fill(-1), q = new Heap();
+    starts.forEach((p, i) => { d[p] = 0; who[p] = i; q.push(0, p); });
+    while (q.size) {
+      const [k, p] = q.pop(); if (k > d[p] + 1e-3) continue; if (k > limit) break; const x = p % W;
+      for (const [dx, dy, l] of STEPS) {
+        const nx = x + dx, r = p + dx + dy * W; if (nx < 0 || nx >= W || r < 0 || r >= N) continue;
+        const shore = (h[p] > 0) !== (h[r] > 0) ? (landOnly ? 60 : 9) : 0;
+        const c = k + l * (cost[p] + cost[r]) / 2 + shore; if (c < d[r] - 1e-3) { d[r] = c; who[r] = who[p]; q.push(c, r); }
+      }
+    }
+    return { d, who };
+  };
+
+  // Good places to live: low land, near a river or the coast, not too close to each other.
+  const land = order.filter((p) => { const x = p % W, y = Math.floor(p / W); return x > 9 && y > 9 && x < W - 9 && y < H - 9 && coast[p] > 2.5; });
+  const score = new Map(land.map((p) => [p, 1.25 - h[p] * 1.3 + (coast[p] < 9 ? .35 : 0) + (onRiver[p] ? .5 : 0) + rng.next() * .8]));
+  const ranked = land.sort((a, b) => score.get(b) - score.get(a)), sites = [];
+  for (let gap = 27; gap >= 17 && sites.length < maxSites; gap -= 2.5)
+    for (const p of ranked) { if (sites.length >= maxSites) break; const x = p % W, y = Math.floor(p / W); if (sites.every((s) => Math.hypot((s.x - x), (s.y - y) * 1.15) >= gap)) sites.push({ x, y, p, h: h[p], coast: coast[p] }); }
+  const S = sites.length, travel = sites.map(() => new Float32Array(S));
+  sites.forEach((s, i) => { const { d } = walk([s.p], false, 135); sites.forEach((t, j) => { travel[i][j] = Math.min(400, d[t.p]); }); });
+  for (let i = 0; i < S; i++) for (let j = 0; j < i; j++) travel[i][j] = travel[j][i] = (travel[i][j] + travel[j][i]) / 2;
+  const { who } = walk(sites.map((s) => s.p), true);
+  const owner = who.map((v, p) => (h[p] > 0 ? v : -1));
+  return { W, H, h, coast, rivers, sites, travel, owner, territory: who };
+}
+
+return { W, H, makeIsland };
+})();
+M.history = (() => {
+// 2,000 years. One village becomes many, and one language becomes many.
+//
+// The model has two forces that work against each other:
+//   - people move away and take their speech with them (a tree)
+//   - neighbours copy each other (waves)
+// A change crosses from one village to the next only while the two still understand each other.
+const { makeRng } = M.rng;
+const { makeIsland } = M.island;
+const { makeProto, CONCEPTS, compoundsOf, nearTo, C, join, placePair } = M.lexicon;
+const { LAWS, applyLaw } = M.laws;
+const { wordDistance } = M.phon;
+
+const STEP = 20; // years
+const YEARS = 2000;
+const TICKS = YEARS / STEP;
+const SAME_LANGUAGE = .55; // two villages share a language when they understand at least 55 words in 100
+const K = CONCEPTS.length, SMALL = C.small;
+
+const SETTLE_END = 34;            // ticks until the island is full
+const LOSS = .0028;               // chance that a word is replaced in one step: about 14 in 100 in 1,000 years
+const FRESH = 14;                 // ticks that a change stays fashionable
+const SETTINGS = {
+  reach: 26,                      // how far daily contact goes, in travel cost
+  invent: .03,                    // chance that a village starts a new sound change in one step
+  push: 1.8,                      // how eagerly neighbours copy a change
+};
+
+/** How well a listener follows a word at this distance. 1 = fully, 0 = not at all. */
+const followed = (d) => Math.max(0, Math.min(1, 1.2 - d * 2.6));
+
+function simulate(seed, options) {
+  const run = simulateSteps(seed, options);
+  for (;;) { const r = run.next(); if (r.done) return r.value; }
+}
+
+/** The same simulation in small steps, so that a page can show progress. Yields the tick. */
+function* simulateSteps(seed, { ticks = TICKS, ...custom } = {}) {
+  const { reach, invent, push: eager } = { ...SETTINGS, ...custom };
+  const rng = makeRng(seed);
+  const island = makeIsland(rng);
+  const proto = makeProto(rng);
+  const S = island.sites.length;
+
+  let ids = 0;
+  // A node is one stage in the life of one word in one village. Nodes never change, so villages can share them.
+  const node = (form, tick, kind, village, extra = {}) => ({ id: ids++, form, tick, kind, village, prev: null, roots: null, ...extra });
+  const words = proto.words.map((form, c) => { const n = node(form, 0, 'root', -1, { concept: c }); n.roots = [n.id]; return n; });
+
+  const settled = new Array(S).fill(-1), parent = new Array(S).fill(-1);
+  const lex = new Array(S).fill(null), names = new Array(S).fill(null), nameNow = new Array(S).fill(null);
+  const heard = Array.from({ length: S }, () => new Map()); // change index -> tick
+  const contact = island.travel.map((row, i) => Float32Array.from(row, (d, j) => (i === j ? 0 : Math.exp(-d / reach))));
+  const drift = Array.from({ length: S }, () => rng.range(0, 6.28));
+  const weight0 = Array.from({ length: S }, () => Math.exp(rng.range(-.7, .9)));
+  const prestige = (i, t) => weight0[i] * (1 + .7 * Math.sin(drift[i] + t / 13));
+  const changes = [], shifts = [], frames = [];
+
+  const found = (v, from, t) => {
+    settled[v] = t; parent[v] = from;
+    lex[v] = from < 0 ? words.slice() : lex[from].slice();
+    if (from >= 0) heard[v] = new Map(heard[from]);
+    const [a, b] = placePair(rng);
+    names[v] = nameNow[v] = node(join(lex[v][a].form, lex[v][b].form), t, 'name', v, { parts: [lex[v][a], lex[v][b]], pair: [a, b] });
+  };
+  // The first boat lands on the coast.
+  const shore = island.sites.map((s, i) => i).filter((i) => island.sites[i].coast < 10);
+  found(rng.pick(shore.length ? shore : [0]), -1, 0);
+
+  const effect = (law, v) => { let n = 0; for (const w of lex[v]) if (applyLaw(law, w.form) !== w.form) n++; return n; };
+  const adopt = (change, v, t) => {
+    heard[v].set(change.index, t);
+    change.when[v] = t;
+    const law = LAWS[change.law];
+    const step = (n) => { const f = applyLaw(law, n.form); return f === n.form ? n : node(f, t, 'law', v, { prev: n, change: change.index, concept: n.concept, roots: n.roots }); };
+    const seen = new Map(); // words that share a node keep sharing it
+    lex[v] = lex[v].map((n) => { if (!seen.has(n)) seen.set(n, step(n)); return seen.get(n); });
+    nameNow[v] = step(nameNow[v]);
+  };
+
+  const cache = new Map();
+  const nodeDistance = (a, b) => {
+    if (a === b) return 0;
+    const key = a.id < b.id ? a.id * 4194304 + b.id : b.id * 4194304 + a.id;
+    let d = cache.get(key);
+    if (d === undefined) cache.set(key, d = wordDistance(a.form, b.form));
+    return d;
+  };
+  const measure = () => { // share of the basic words that i and j understand
+    const m = new Float32Array(S * S);
+    for (let i = 0; i < S; i++) if (lex[i]) { m[i * S + i] = 1; for (let j = 0; j < i; j++) if (lex[j]) { let s = 0; for (let c = 0; c < K; c++) s += followed(nodeDistance(lex[i][c], lex[j][c])); m[i * S + j] = m[j * S + i] = s / K; } }
+    return m;
+  };
+  let under = measure();
+
+  const replace = (v, c, t) => {
+    const L = lex[v], old = L[c], options = [];
+    for (const [a, b] of compoundsOf[c]) if (a !== c && b !== c) { const n = L[a].form.length + L[b].form.length; if (n >= 3 && n <= 10) options.push({ w: 3, make: () => node(join(L[a].form, L[b].form), t, 'compound', v, { parts: [L[a], L[b]], roots: [...new Set([...L[a].roots, ...L[b].roots])] }) }); }
+    for (const a of nearTo[c]) if (a !== c && L[a].form.length > 1) {
+      if (a !== SMALL && c !== SMALL && L[a].form.length + L[SMALL].form.length <= 9) options.push({ w: 2, make: () => node(join(L[a].form, L[SMALL].form), t, 'little', v, { parts: [L[a], L[SMALL]], roots: [...new Set([...L[a].roots, ...L[SMALL].roots])] }) });
+      if (L[a].form.length > 2) options.push({ w: .8, make: () => node(L[a].form, t, 'shift', v, { parts: [L[a]], roots: L[a].roots }) });
+    }
+    for (let j = 0; j < S; j++) if (lex[j] && j !== v && contact[v][j] > .08 && lex[j][c].form.length > 2 && nodeDistance(lex[j][c], old) > .4)
+      options.push({ w: 14 * contact[v][j] * prestige(j, t), make: () => loan(v, j, c, t) });
+    const o = rng.weighted(options, (x) => x.w);
+    if (!o) return;
+    const fresh = o.make();
+    if (L.some((x, k) => k !== c && fresh.kind !== 'shift' && x.form.join(' ') === fresh.form.join(' '))) return; // never replace one clash with another
+    L[c] = Object.assign(fresh, { concept: c, lost: old });
+  };
+  const loan = (v, j, c, t) => node(lex[j][c].form, t, 'loan', v, { from: j, source: lex[j][c], roots: lex[j][c].roots });
+
+  const snapshot = (t) => frames.push({ tick: t, lex: lex.map((l) => (l ? l.slice() : null)), names: nameNow.slice(), under, languages: group(under, S, lex) });
+  snapshot(0);
+
+  for (let t = 1; t <= ticks; t++) {
+    const live = []; for (let i = 0; i < S; i++) if (lex[i]) live.push(i);
+
+    // 1. Some people leave and build a new village.
+    const want = Math.round(S * Math.min(1, (t / SETTLE_END) ** 1.25));
+    for (let n = live.length; n < want; n++) {
+      const pairs = [];
+      for (const i of live) for (let j = 0; j < S; j++) if (!lex[j] && settled[j] < 0) pairs.push([i, j, Math.exp(-island.travel[i][j] / 26) + 1e-9]);
+      const p = rng.weighted(pairs, (x) => x[2]);
+      if (!p) break;
+      found(p[1], p[0], t);
+    }
+
+    // 2. New sound changes start. A law can start only where it would change enough words.
+    for (const v of live) if (rng.chance(invent)) {
+      const law = rng.weighted(LAWS, (l) => { const n = effect(l, v); return n < 4 ? 0 : l.weight * Math.min(n, 24) ** .6; });
+      if (!law) continue;
+      const change = { index: changes.length, law: law.index, origin: v, start: t, when: new Array(S).fill(-1), force: Math.exp(rng.range(-.9, 1)) };
+      changes.push(change);
+      adopt(change, v, t);
+    }
+
+    // 3. Changes spread to neighbours who still understand the speakers.
+    for (const ch of changes) if (t - ch.start <= FRESH && t > ch.start) {
+      const have = live.filter((i) => ch.when[i] >= 0 && ch.when[i] < t);
+      for (const j of live) if (!heard[j].has(ch.index)) {
+        let push = 0;
+        for (const i of have) { const u = under[i * S + j]; if (u > .3) push += contact[i][j] * prestige(i, t) * ((u - .3) / .7) ** 2.2; }
+        if (push > .01 && rng.chance(1 - Math.exp(-eager * ch.force * push)) && effect(LAWS[ch.law], j) > 0) adopt(ch, j, t);
+      }
+    }
+
+    // 4. Words wear out, collide, and are replaced. Neighbours pass new words along.
+    for (const v of live) {
+      const L = lex[v], byForm = new Map();
+      L.forEach((n) => { const k = n.form.join(' '); byForm.set(k, (byForm.get(k) || 0) + 1); });
+      for (let c = 0; c < K; c++) {
+        const f = L[c].form, clash = byForm.get(f.join(' ')) > 1;
+        if (rng.chance(LOSS + (f.length <= 1 ? .1 : 0) + (f.length === 2 ? .004 : 0) + (clash ? .02 : 0) + (f.length > 9 ? .03 : 0))) replace(v, c, t);
+      }
+      for (let tries = 0; tries < 2; tries++) {
+        const c = rng.int(K), j = rng.weighted(live, (i) => (i === v ? 0 : contact[v][i] * prestige(i, t) * (.15 + under[v * S + i])));
+        if (j === null || j === undefined) continue;
+        const theirs = L[c] && lex[j][c];
+        if (contact[v][j] > .1 && theirs.form.length > 1 && !theirs.roots.some((r) => L[c].roots.includes(r)) && rng.chance(.22 * Math.min(1.5, prestige(j, t))))
+          L[c] = Object.assign(loan(v, j, c, t), { concept: c, lost: L[c] });
+      }
+    }
+
+    // 5. Rarely, a whole village gives up its language for that of a strong neighbour. Its name stays.
+    if (t > SETTLE_END) for (const v of live) {
+      if (!rng.chance(.008)) continue;
+      const j = rng.weighted(live, (i) => (i !== v && under[i * S + v] < SAME_LANGUAGE ? contact[v][i] * prestige(i, t) ** 2 : 0));
+      if (j === null || contact[v][j] < .12) continue;
+      shifts.push({ village: v, to: j, tick: t, last: lex[v].slice() });
+      lex[v] = lex[j].slice();
+      heard[v] = new Map(heard[j]);
+      for (const ch of changes) ch.when[v] = heard[v].has(ch.index) ? heard[v].get(ch.index) : -1;
+    }
+
+    under = measure();
+    snapshot(t);
+    yield t;
+  }
+  return { seed, island, proto, S, frames, changes, shifts, settled, parent, names, ticks };
+}
+
+/** Group villages into languages. A and C share a language if a chain of neighbours who understand each other joins them. */
+function group(under, S, lex) {
+  const g = new Int16Array(S).fill(-1); let count = 0;
+  for (let i = 0; i < S; i++) if (lex[i] && g[i] < 0) {
+    const stack = [i]; g[i] = count;
+    while (stack.length) { const a = stack.pop(); for (let b = 0; b < S; b++) if (lex[b] && g[b] < 0 && under[a * S + b] >= SAME_LANGUAGE) { g[b] = count; stack.push(b); } }
+    count++;
+  }
+  return { of: g, count };
+}
+
+/** The full life of a word, oldest stage first. Loans and compounds continue into the words they came from. */
+function life(n) {
+  const steps = [];
+  for (let x = n; x; x = x.kind === 'loan' ? x.source : x.kind === 'shift' ? x.parts[0] : x.prev) steps.push(x);
+  return steps.reverse();
+}
+
+/** Say the word again from its origin, using only the recorded laws. It must give the same form. */
+function replay(n, changes) {
+  if (n.kind === 'root') return n.form;
+  if (n.kind === 'law') return applyLaw(LAWS[changes[n.change].law], replay(n.prev, changes));
+  if (n.kind === 'loan') return replay(n.source, changes);
+  if (n.kind === 'shift') return replay(n.parts[0], changes);
+  return join(replay(n.parts[0], changes), replay(n.parts[1], changes)); // compound, little, name
+}
+
+return { STEP, YEARS, TICKS, SAME_LANGUAGE, SETTINGS, followed, simulate, simulateSteps, group, life, replay };
+})();
+M.colour = (() => {
+// Colour from likeness. Villages that understand each other get near colours.
+// Each village is a point on a plane. The distance between two points follows how little they understand each other.
+// The plane becomes the a and b axes of the OKLab colour space, where equal steps look equal.
+
+function layout(frames, S, parent) {
+  const pos = Array.from({ length: S }, () => null), out = [];
+  for (const f of frames) {
+    const live = [];
+    for (let i = 0; i < S; i++) if (f.lex[i]) { live.push(i); if (!pos[i]) { const p = parent[i] >= 0 && pos[parent[i]] ? pos[parent[i]] : [0, 0], a = i * 2.399963; pos[i] = [p[0] + .01 * Math.cos(a), p[1] + .01 * Math.sin(a)]; } }
+    const n = live.length;
+    for (let it = 0; it < 14 && n > 1; it++) { // SMACOF: each step can only reduce the error
+      const next = live.map((i) => {
+        let x = 0, y = 0;
+        for (const j of live) if (j !== i) {
+          const dx = pos[i][0] - pos[j][0], dy = pos[i][1] - pos[j][1], d = Math.hypot(dx, dy) || 1e-9, want = 1 - f.under[i * S + j];
+          x += pos[j][0] + (dx / d) * want; y += pos[j][1] + (dy / d) * want;
+        }
+        return [x / (n - 1), y / (n - 1)];
+      });
+      live.forEach((i, k) => { pos[i] = next[k]; });
+    }
+    const cx = live.reduce((s, i) => s + pos[i][0], 0) / n, cy = live.reduce((s, i) => s + pos[i][1], 0) / n;
+    live.forEach((i) => { pos[i] = [pos[i][0] - cx, pos[i][1] - cy]; });
+    out.push(pos.map((p) => (p ? p.slice() : null)));
+  }
+  return out;
+}
+
+function oklab(L, a, b) {
+  const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s]
+    .map((v) => Math.round(255 * Math.max(0, Math.min(1, v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055))));
+}
+const likeness = (p) => { const r = Math.hypot(p[0], p[1]) || 1e-9, c = Math.min(.135, r * .3); return oklab(.85, .004 + (p[0] / r) * c, .018 + (p[1] / r) * c); };
+
+return { layout, oklab, likeness };
+})();
+M.voice = (() => {
+// A small talking machine. It builds a voice from a buzz, some noise, and four resonances that move like a mouth.
+const { info, isV } = M.phon;
+
+const RATE = 22050;
+const FORMANTS = {
+  i: [280, 2250, 2950], y: [280, 1850, 2350], u: [310, 850, 2250], e: [400, 2050, 2650], 'ø': [400, 1600, 2300], o: [430, 880, 2400],
+  'ə': [500, 1450, 2500], 'ɛ': [570, 1850, 2550], 'ɔ': [590, 920, 2450], a: [760, 1350, 2550],
+};
+// Where the second and third resonance point for each place in the mouth.
+const locus = (place) => (place < .1 ? [900, 2300] : place < .45 ? [1750, 2650] : place < .7 ? [2050, 2750] : place < .9 ? [1500, 2100] : null);
+// Noise: centre, width, loudness.
+const HISS = {
+  s: [6500, 2200, .5], z: [6500, 2200, .32], 'ʃ': [3300, 1500, .5], 'ʒ': [3300, 1500, .32], f: [5200, 6000, .16], v: [5200, 6000, .09], 'θ': [6000, 6000, .15], 'ð': [6000, 6000, .07],
+  x: [1700, 900, .3], 'ɣ': [1600, 900, .12], 'ɸ': [2200, 4500, .13], 'β': [2200, 4500, .06],
+};
+const BURST = { p: [900, 1500], b: [900, 1500], t: [4200, 2500], d: [4200, 2500], k: [1900, 900], g: [1900, 900], ts: HISS.s, dz: HISS.z, 'tʃ': HISS['ʃ'], 'dʒ': HISS['ʒ'], pf: HISS.f };
+
+/** Turn a word into a list of short sound targets. */
+function score(w) {
+  const out = [], many = w.filter(isV).length > 1;
+  const add = (ms, f, o = {}) => out.push({ ms, f, voice: 0, breath: 0, hiss: 0, hc: 4000, hw: 2000, nasal: 0, glide: 30, stress: 0, ...o });
+  w.forEach((t, i) => {
+    const x = info(t);
+    const nearV = [w[i + 1], w[i - 1]].find((s) => s !== undefined && isV(s)), around = nearV ? FORMANTS[info(nearV).b] : FORMANTS['ə'];
+    if (x.v) {
+      const ms = (x.b === 'ə' ? 75 : 105) * (x.lo ? 1.75 : 1) * (x.st && many ? 1.25 : 1) * (i === w.length - 1 ? 1.3 : 1);
+      return add(ms, FORMANTS[x.b], { voice: x.st || !many ? 1 : .75, nasal: x.na ? .8 : 0, stress: x.st ? 1 : 0, glide: 45 });
+    }
+    const loc = locus(x.place), F = (f1) => [f1, loc ? .65 * loc[0] + .35 * around[1] : around[1], loc ? .6 * loc[1] + .4 * around[2] : around[2]];
+    const twin = w[i + 1] === t; // first half of a double consonant: hold it
+    if (x.manner === 'stop' || x.manner === 'affr') {
+      add(twin ? 90 : 62, F(220), { voice: x.voiced ? .16 : 0, glide: 18 });
+      if (twin || t === 'ʔ') return undefined;
+      const [hc, hw] = BURST[t];
+      if (x.manner === 'affr') return add(70, F(280), { hiss: HISS[{ ts: 's', dz: 'z', 'tʃ': 'ʃ', 'dʒ': 'ʒ', pf: 'f' }[t]][2], hc, hw, voice: x.voiced ? .3 : 0, glide: 6 });
+      add(9, F(300), { hiss: .45, hc, hw, voice: x.voiced ? .3 : 0, glide: 2 });
+      return x.voiced ? undefined : add(22, F(420), { breath: .18, glide: 12 });
+    }
+    if (t === 'h') return add(70, around, { breath: .3, glide: 25 });
+    if (x.manner === 'fric') { const [hc, hw, hiss] = HISS[t]; return add(x.voiced ? 75 : 100, F(300), { hiss, hc, hw, voice: x.voiced ? .4 : 0, glide: 18 }); }
+    if (x.manner === 'nasal') return add(75, [270, F(0)[1], 2400], { voice: .5, nasal: 1, glide: 14 });
+    if (t === 'l') return add(65, [360, 1250, 2800], { voice: .6, glide: 18 });
+    if (t === 'ʎ') return add(75, [300, 2050, 2900], { voice: .6, glide: 25 });
+    if (t === 'r') { add(24, [400, 1400, 2300], { voice: .55, glide: 10 }); return add(20, [320, 1500, 2300], { voice: .08, glide: 6 }); }
+    if (t === 'j') return add(65, [290, 2200, 2950], { voice: .7, glide: 45 });
+    return add(65, [320, 750, 2250], { voice: .7, glide: 45 }); // w
+  });
+  return out;
+}
+
+function resonator() { // one resonance, unity gain at 0 Hz
+  let a = 0, b = 0, c = 0, y1 = 0, y2 = 0;
+  return { set(f, bw) { const r = Math.exp(-Math.PI * bw / RATE); c = -r * r; b = 2 * r * Math.cos(2 * Math.PI * f / RATE); a = 1 - b - c; }, run(x) { const y = a * x + b * y1 + c * y2; y2 = y1; y1 = y; return y; } };
+}
+
+/** Build the sound itself: samples from -1 to 1. */
+function synth(w, { pitch = 118, size = 1 } = {}) {
+  const parts = score(w), total = parts.reduce((s, p) => s + p.ms, 0) + 90, N = Math.round(total * RATE / 1000), out = new Float32Array(N);
+  const F = [resonator(), resonator(), resonator(), resonator()], hiss = resonator();
+  let rand = 12345; const noise = () => { rand = (Math.imul(rand, 1103515245) + 12345) & 0x7fffffff; return rand / 0x3fffffff - 1; };
+  let phase = 0, k = 0, begun = 0, last = 0, was = { f: parts[0].f, voice: 0, breath: 0, hiss: 0, nasal: 0, stress: 0 }, now = { ...was }, hx = 0;
+  const silent = { ms: 1e9, f: parts.at(-1).f, voice: 0, breath: 0, hiss: 0, hc: 4000, hw: 2000, nasal: 0, glide: 45, stress: 0 };
+  let f0 = pitch, hc = 0;
+  for (let i = 0; i < N; i++) {
+    const ms = i * 1000 / RATE;
+    while (k < parts.length && ms - begun >= parts[k].ms) { begun += parts[k].ms; k++; was = { ...now }; }
+    const p = parts[k] || silent;
+    if (i % 32 === 0) {
+      const u = Math.min(1, (ms - begun) / p.glide), e = u * u * (3 - 2 * u), mix = (a, b) => a + (b - a) * e;
+      now = { f: p.f.map((v, j) => mix(was.f[j], v)), voice: mix(was.voice, p.voice), breath: mix(was.breath, p.breath), hiss: mix(was.hiss, p.hiss), nasal: mix(was.nasal, p.nasal), stress: mix(was.stress, p.stress) };
+      F[0].set(now.f[0] * size, 65 + 110 * now.nasal); F[1].set(now.f[1] * size, 90 + 60 * now.nasal); F[2].set(now.f[2] * size, 140); F[3].set(3600 * size, 260);
+      if (p.hiss && hc !== p.hc) { hc = p.hc; hiss.set(p.hc, p.hw); }
+      f0 = pitch * (1.06 - .2 * ms / total + .17 * now.stress);
+    }
+    phase += f0 / RATE; if (phase >= 1) phase -= 1;
+    const g = phase < .6 ? (phase / .6) ** 2 * (3 - 2 * phase / .6) : phase < .75 ? 1 - ((phase - .6) / .15) ** 2 : 0; // air through the vocal folds
+    const buzz = (g - last) * 9; last = g;
+    const n = noise();
+    let y = buzz * now.voice + n * now.breath * .35;
+    for (const r of F) y = r.run(y);
+    const hs = hiss.run(n), hp = hs - hx; hx = hs; // the difference removes the low part of the noise
+    out[i] = y * (1 - .35 * now.nasal) + hp * now.hiss * (p.voice && p.hiss ? .6 + .4 * now.voice : 1) * .6;
+  }
+  let peak = 1e-6; for (const v of out) peak = Math.max(peak, Math.abs(v));
+  for (let i = 0; i < N; i++) out[i] *= .8 / peak;
+  return out;
+}
+
+return { RATE, FORMANTS, score, synth };
+})();
+M.map = (() => {
+// Draws the island. The land is a coloured raster. The coast, rivers and borders are smooth lines on top.
+const { W, H } = M.island;
+
+const smooth = (pts, times, closed) => {
+  for (let k = 0; k < times; k++) {
+    const out = closed ? [] : [pts[0]], n = pts.length;
+    for (let i = 0; i < n - (closed ? 0 : 1); i++) { const a = pts[i], b = pts[(i + 1) % n]; out.push([.75 * a[0] + .25 * b[0], .75 * a[1] + .25 * b[1]], [.25 * a[0] + .75 * b[0], .25 * a[1] + .75 * b[1]]); }
+    if (!closed) out.push(pts[n - 1]);
+    pts = out;
+  }
+  return pts;
+};
+const trace = (path, pts, closed) => { pts.forEach((p, i) => (i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1]))); if (closed) path.closePath(); };
+
+/** The coast, as closed lines, from marching squares. */
+function coastline(h) {
+  const next = new Map(), at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? -1 : h[y * W + x]), key = (p) => p[0].toFixed(3) + ',' + p[1].toFixed(3);
+  for (let y = -1; y < H; y++) for (let x = -1; x < W; x++) {
+    const a = at(x, y), b = at(x + 1, y), c = at(x + 1, y + 1), d = at(x, y + 1), t = (p, q) => Math.max(.15, Math.min(.85, p / (p - q)));
+    const code = (a > 0) | (b > 0) << 1 | (c > 0) << 2 | (d > 0) << 3;
+    if (!code || code === 15) continue;
+    const T = () => [x + t(a, b), y], R = () => [x + 1, y + t(b, c)], B = () => [x + t(d, c), y + 1], L = () => [x, y + t(a, d)];
+    const seg = (p, q) => next.set(key(p), [p, q]);
+    ({ 1: () => seg(L(), T()), 2: () => seg(T(), R()), 3: () => seg(L(), R()), 4: () => seg(R(), B()), 5: () => { seg(L(), T()); seg(R(), B()); }, 6: () => seg(T(), B()), 7: () => seg(L(), B()), 8: () => seg(B(), L()), 9: () => seg(B(), T()), 10: () => { seg(T(), R()); seg(B(), L()); }, 11: () => seg(B(), R()), 12: () => seg(R(), L()), 13: () => seg(R(), T()), 14: () => seg(T(), L()) })[code]();
+  }
+  const loops = [];
+  while (next.size) { const [k0] = next.keys(); let k = k0; const loop = []; while (next.has(k)) { const [p, q] = next.get(k); next.delete(k); loop.push(p); k = key(q); } if (loop.length > 6) loops.push(smooth(loop, 2, true)); }
+  return loops;
+}
+
+/** Lines between territories, one group for each pair of villages. */
+function borders(owner, h) {
+  const pairs = new Map(), id = (x, y) => y * (W + 1) + x;
+  const add = (a, b, p, q) => { const k = a < b ? a * 256 + b : b * 256 + a; let g = pairs.get(k); if (!g) pairs.set(k, g = new Map()); for (const [s, e] of [[p, q], [q, p]]) { if (!g.has(s)) g.set(s, []); g.get(s).push(e); } };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const p = y * W + x, near = h[p] > -.12;
+    if (x < W - 1 && owner[p] !== owner[p + 1] && (near || h[p + 1] > -.12)) add(owner[p], owner[p + 1], id(x + 1, y), id(x + 1, y + 1));
+    if (y < H - 1 && owner[p] !== owner[p + W] && (near || h[p + W] > -.12)) add(owner[p], owner[p + W], id(x, y + 1), id(x + 1, y + 1));
+  }
+  const out = [];
+  for (const [k, g] of pairs) {
+    const path = new Path2D(), used = new Set();
+    const edge = (a, b) => (a < b ? a + '-' + b : b + '-' + a);
+    const go = (s) => { const line = [s]; let p = s; for (;;) { const q = g.get(p).find((e) => !used.has(edge(p, e))); if (q === undefined) break; used.add(edge(p, q)); line.push(q); p = q; } return line; };
+    for (const s of [...[...g.keys()].filter((v) => g.get(v).length !== 2), ...g.keys()]) while (g.get(s).some((e) => !used.has(edge(s, e)))) {
+      const line = go(s).map((v) => [v % (W + 1) - .5, Math.floor(v / (W + 1)) - .5]);
+      // Average the steps of the grid away, then round the corners. The ends stay in place.
+      let pts = line; for (let n = 0; n < 3; n++) pts = pts.map((p, i) => (i && i < pts.length - 1 ? [(pts[i - 1][0] + 2 * p[0] + pts[i + 1][0]) / 4, (pts[i - 1][1] + 2 * p[1] + pts[i + 1][1]) / 4] : p));
+      trace(path, smooth(pts, 1, false), false);
+    }
+    out.push({ a: Math.floor(k / 256), b: k % 256, path });
+  }
+  return out;
+}
+
+const Z = 3; // raster detail: pixels per grid cell
+function makeMap(canvas, island, territory) {
+  const { h, rivers } = island, loops = coastline(h), coast = new Path2D();
+  loops.forEach((l) => trace(coast, l, true));
+  const xs = loops.flat().map((p) => p[0]), ys = loops.flat().map((p) => p[1]);
+  const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  const lines = borders(territory, h);
+  const streams = rivers.flatMap((r) => { // short pieces, so that a river can grow on its way to the sea
+    const pts = smooth(r.map(([x, y]) => [x, y]), 2, false), out = [], n = 6;
+    for (let i = 0; i < pts.length - 1; i += n) { const p = new Path2D(); trace(p, pts.slice(i, i + n + 1), false); out.push([p, Math.min(1.5, .3 + Math.sqrt(r[Math.min(r.length - 1, Math.floor(i / pts.length * r.length))][2]) / 60)]); }
+    return out;
+  });
+
+  // Owner and light for each fine pixel. Light comes from the north-west.
+  const w = W * Z, hh = H * Z, own = new Int16Array(w * hh), light = new Float32Array(w * hh);
+  const lift = Float32Array.from(h, (v) => Math.max(0, v));
+  const at = (x, y) => { const x0 = Math.max(0, Math.min(W - 2, Math.floor(x))), y0 = Math.max(0, Math.min(H - 2, Math.floor(y))), u = Math.max(0, Math.min(1, x - x0)), v = Math.max(0, Math.min(1, y - y0)), p = y0 * W + x0; return (lift[p] * (1 - u) + lift[p + 1] * u) * (1 - v) + (lift[p + W] * (1 - u) + lift[p + W + 1] * u) * v; };
+  for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
+    const gx = (x + .5) / Z - .5, gy = (y + .5) / Z - .5, x0 = Math.max(0, Math.min(W - 2, Math.floor(gx))), y0 = Math.max(0, Math.min(H - 2, Math.floor(gy))), u = gx - x0, v = gy - y0, p = y0 * W + x0;
+    const c = [p, p + 1, p + W, p + W + 1], q = [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v]; let best = 0, who = territory[p];
+    for (let i = 0; i < 4; i++) { let s = 0; for (let j = 0; j < 4; j++) if (territory[c[j]] === territory[c[i]]) s += q[j]; if (s > best) { best = s; who = territory[c[i]]; } }
+    own[y * w + x] = who;
+    const slope = (at(gx + 1, gy) - at(gx - 1, gy)) + (at(gx, gy + 1) - at(gx, gy - 1));
+    light[y * w + x] = Math.max(.6, Math.min(1.12, 1 + slope * .95 - .1 * at(gx, gy)));
+  }
+  const raster = document.createElement('canvas'); raster.width = w; raster.height = hh;
+  const rc = raster.getContext('2d'), img = rc.createImageData(w, hh), px = new Uint32Array(img.data.buffer), ctx = canvas.getContext('2d');
+  let scale = 1, ox = 0, oy = 0, dpr = 1;
+
+  return {
+    fit() {
+      const r = canvas.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1);
+      canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+      const pad = r.width < 600 ? 14 : 30;
+      scale = Math.min((r.width - 2 * pad) / (box[2] - box[0]), (r.height - 2 * pad) / (box[3] - box[1]));
+      ox = r.width / 2 - scale * (box[0] + box[2]) / 2; oy = r.height / 2 - scale * (box[1] + box[3]) / 2;
+      return r;
+    },
+    place: (s) => [ox + scale * s.x, oy + scale * s.y],
+    /** paint[i] is [r, g, b] for village i, or null where nobody lives. weigh(a, b) gives [width, colour] for a border. */
+    draw(paint, weigh, sea) {
+      const wild = [203, 203, 184], col = (c, l) => 0xff000000 | Math.min(255, c[2] * l) << 16 | Math.min(255, c[1] * l) << 8 | Math.min(255, c[0] * l);
+      for (let i = 0; i < px.length; i++) px[i] = col(paint[own[i]] || wild, light[i]);
+      rc.putImageData(img, 0, 0);
+      const g = ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height);
+      g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy); g.lineJoin = g.lineCap = 'round';
+      for (const [wd, a] of [[17, .05], [11, .07], [6, .1], [2.4, .22]]) { g.strokeStyle = `rgba(214,240,228,${a})`; g.lineWidth = wd; g.stroke(coast); }
+      g.save(); g.clip(coast, 'evenodd'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(raster, -.5, -.5, W, H);
+      g.strokeStyle = sea; for (const [p, wd] of streams) { g.lineWidth = wd; g.stroke(p); }
+      for (const l of lines) { const s = weigh(l.a, l.b); if (s) { g.lineWidth = s[0] / scale; g.strokeStyle = s[1]; g.stroke(l.path); } }
+      g.restore(); g.lineWidth = 1.4 / scale; g.strokeStyle = 'rgba(13,28,26,.75)'; g.stroke(coast);
+    },
+  };
+}
+
+return { makeMap };
+})();
+M.app = (() => {
+const { simulateSteps, life, STEP, TICKS } = M.history;
+const { LAWS } = M.laws;
+const { CONCEPTS, C, join } = M.lexicon;
+const { ipa, spell, capital, wordDistance } = M.phon;
+const { layout, likeness, oklab } = M.colour;
+const { makeMap } = M.map;
+const { synth, RATE } = M.voice;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const FIRST_SEED = 16, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let world = null, map = null, colours = null, pins = [], timer = 0, audio = null, run = 0;
+const view = { tick: TICKS, village: 0, word: C.star, mode: 'likeness', letters: 'spell', law: -1 };
+
+const say = (f) => (view.letters === 'ipa' ? ipa(f) : spell(f));
+const w = (f) => `<span class="w">${esc(say(f))}</span>`;
+const year = (t) => (t * STEP).toLocaleString('en-US');
+const frame = () => world.frames[view.tick];
+const nameAt = (v, t = view.tick) => { let k = t; while (k < TICKS && !world.frames[k].names[v]) k++; const n = world.frames[k].names[v]; return n ? capital(spell(n.form)) : ''; };
+const list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const wordName = (c) => `“${CONCEPTS[c]}”`;
+
+// Colours for the origins of one word. The most common origin comes first, and stays the same colour through time.
+const HUES = [[.86, .075, 1.45], [.8, .1, 3.9], [.82, .1, .45], [.83, .1, 2.5], [.78, .1, 5.3], [.88, .1, 1.85], [.76, .08, 4.6], [.8, .09, .95]].map(([L, c, h]) => oklab(L, c * Math.cos(h), c * Math.sin(h)));
+const REST = [186, 190, 184], originKey = (n) => n.roots.join('+');
+const origins = new Map();
+function originColours(c) {
+  if (origins.has(c)) return origins.get(c);
+  const count = new Map(); for (const f of world.frames) for (const l of f.lex) if (l) count.set(originKey(l[c]), (count.get(originKey(l[c])) || 0) + 1);
+  const m = new Map([...count].sort((a, b) => b[1] - a[1]).map(([k], i) => [k, HUES[i] || REST]));
+  origins.set(c, m); return m;
+}
+
+function paint() {
+  const f = frame(), S = world.S, css = getComputedStyle($('atlas')), sea = css.backgroundColor, u = (a, b) => f.under[a * S + b];
+  const change = view.law >= 0 ? world.changes[view.law] : null, has = (v) => change.when[v] >= 0 && change.when[v] <= view.tick;
+  const oc = originColours(view.word);
+  const col = f.lex.map((l, v) => {
+    if (!l) return null;
+    if (change) return has(v) ? [247, 178, 160] : [226, 229, 216];
+    if (view.mode === 'origin') return oc.get(originKey(l[view.word])) || REST;
+    if (view.mode === 'follow') { const x = u(v, view.village); return oklab(.6 + .33 * x, .02 - .03 * x, .015 + .1 * x * x); }
+    return likeness(colours[view.tick][v]);
+  });
+  map.draw(col, (a, b) => {
+    if (a < 0 || b < 0 || !f.lex[a] || !f.lex[b]) return null;
+    if (change) return has(a) !== has(b) ? [4, '#c8231a'] : [.7, 'rgba(13,28,26,.22)'];
+    if (view.mode === 'origin') return originKey(f.lex[a][view.word]) !== originKey(f.lex[b][view.word]) ? [2.6, 'rgba(13,28,26,.8)'] : [.6, 'rgba(13,28,26,.22)'];
+    const d = 1 - u(a, b); return [.5 + 6 * d ** 1.6, `rgba(13,28,26,${(.2 + .7 * d).toFixed(2)})`];
+  }, sea);
+
+  // Labels. The chosen village is placed first. A label that would cover another one is hidden.
+  const box = $('stage').getBoundingClientRect(), used = [], order = pins.map((_, i) => i).sort((a, b) => (b === view.village) - (a === view.village) || world.settled[a] - world.settled[b]);
+  for (const i of order) {
+    const b = pins[i], l = f.lex[i]; b.hidden = !l; if (!l) continue;
+    const [x, y] = map.place(world.island.sites[i]), form = say(l[view.word].form), name = nameAt(i);
+    b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.setProperty('--halo', `rgb(${col[i]})`);
+    b.innerHTML = `<i></i><b>${esc(form)}</b><small>${esc(name)}</small>`; b.setAttribute('aria-label', `${name}: ${form}`);
+    b.className = 'pin' + (i === view.village ? ' on' : '') + (change && change.origin === i ? ' born' : '');
+    const small = box.width < 600, wide = Math.max(form.length * (small ? 7 : 8.2), small && i !== view.village ? 0 : name.length * 7) * (i === view.village ? 1.2 : 1) + 6, r = [x - wide / 2, y - 6, x + wide / 2, y + (small ? 24 : 38)];
+    if (used.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) b.classList.add('quiet'); else used.push(r);
+  }
+}
+
+function captions() {
+  const f = frame(), live = f.lex.filter(Boolean).length, n = f.languages.count, change = view.law >= 0 ? world.changes[view.law] : null;
+  $('when').textContent = 'Year ' + year(view.tick); $('year').value = view.tick; $('year').setAttribute('aria-valuetext', 'Year ' + year(view.tick));
+  $('lead').textContent = view.tick === 0 ? 'One boat lands on an empty island. Its people all speak one language.' : `${plural(live, 'village')}, ${plural(n, 'language')}.` + (n === 1 && live > 8 ? ' Every village still understands its neighbours.' : '');
+  let note;
+  if (change) {
+    const got = change.when.filter((t) => t >= 0 && t <= view.tick).length, law = LAWS[change.law];
+    note = view.tick < change.start ? `${law.name} starts in year ${year(change.start)}.` : `${law.name}: ${law.what}. It began near ${nameAt(change.origin)} in year ${year(change.start)}. ${plural(got, 'village has', 'villages have')} it now.`;
+  } else if (view.mode === 'origin') note = `The word for ${wordName(view.word)} has ${plural(new Set(f.lex.filter(Boolean).map((l) => originKey(l[view.word]))).size, 'origin')} here. Each colour is one origin.`;
+  else if (view.mode === 'follow') note = `Bright land understands ${nameAt(view.village)}. Dark land does not.`;
+  else note = 'Near colours mean near speech. A thick border is hard to talk across.';
+  $('note').textContent = note; $('clear').hidden = !change;
+}
+
+function showCurve() {
+  const s = $('curve'), W = s.clientWidth, H = 42; if (!world || !W) return;
+  const top = Math.max(4, ...world.frames.map((f) => f.languages.count)), pad = 11, X = (t) => pad + (W - 2 * pad) * t / TICKS, Y = (n) => H - (H - 8) * n / top;
+  let d = `M${X(0)},${H}`; world.frames.forEach((f, t) => { d += `L${X(t)},${Y(f.languages.count)}`; }); d += `L${X(TICKS)},${H}Z`;
+  const end = world.frames.at(-1).languages.count;
+  s.innerHTML = `<path d="${d}" fill="#eaf5ef" opacity=".32"/><text x="${X(TICKS) - 4}" y="${Y(end) - 4}" text-anchor="end" fill="#eaf5ef" font-size="13">${plural(end, 'language')}</text>`;
+}
+
+function lifeRows(n) {
+  const steps = life(n);
+  return steps.map((x, i) => {
+    let text = '';
+    if (x.kind === 'root') text = `<p>A word of the first language.</p>`;
+    if (x.kind === 'law') { const l = LAWS[world.changes[x.change].law]; text = `<button data-law="${x.change}" aria-pressed="${view.law === x.change}">${esc(l.name)}</button><p>${esc(capital(l.what))}.</p><p class="real">${esc(l.real)}.</p>`; }
+    if (x.kind === 'loan') text = `<p>Taken from the people of ${esc(nameAt(x.from, x.tick))}.${gone(x)}</p>`;
+    if (x.kind === 'compound') text = `<p>A new word, made from “${CONCEPTS[x.parts[0].concept]}” ${w(x.parts[0].form)} and “${CONCEPTS[x.parts[1].concept]}” ${w(x.parts[1].form)}.${gone(x)}</p>`;
+    if (x.kind === 'little') text = `<p>From “${CONCEPTS[x.parts[0].concept]}” ${w(x.parts[0].form)} with “small” ${w(x.parts[1].form)} added.${gone(x)}</p>`;
+    if (x.kind === 'shift') text = `<p>The word for “${CONCEPTS[x.parts[0].concept]}” took this meaning too.${gone(x)}</p>`;
+    return `<li><time>${year(x.tick)}</time><div><span class="f">${esc(say(x.form))}</span>${text}</div></li>`;
+  }).reverse().join('');
+}
+const gone = (x) => (x.lost ? ` It replaced ${w(x.lost.form)}.` : '');
+
+function villageText() {
+  const v = view.village, f = frame(), L = f.lex[v];
+  if (!L) return `<h2>Nobody lives here yet</h2><p>People arrive in year ${year(world.settled[v])}.</p>`;
+  const first = world.names[v], [a, b] = first.pair, now = f.names[v], fresh = join(L[a].form, L[b].form);
+  const clear = wordDistance(now.form, fresh) < .3, S = world.S;
+  const kin = [...Array(S).keys()].filter((j) => j !== v && f.lex[j] && f.languages.of[j] === f.languages.of[v]);
+  const near = kin.sort((p, q) => f.under[v * S + q] - f.under[v * S + p]);
+  const others = [...Array(S).keys()].filter((j) => f.lex[j] && f.languages.of[j] !== f.languages.of[v]).sort((p, q) => world.island.travel[v][p] - world.island.travel[v][q]);
+  const shift = world.shifts.filter((s) => s.village === v && s.tick <= view.tick).at(-1);
+  let out = `<h2>${esc(nameAt(v))}</h2><p>${world.parent[v] < 0 ? 'The first boat landed here.' : `Built in year ${year(world.settled[v])} by people from ${esc(nameAt(world.parent[v]))}.`} `;
+  out += near.length ? `Its language is also spoken in ${plural(near.length, 'other village')}. The nearest speech is in ${esc(nameAt(near[0]))}.` : live(f) > 1 ? 'No other village speaks its language.' : '';
+  if (others.length) { const o = others[0]; out += ` People here understand ${Math.round(100 * f.under[v * S + o])} words in 100 from ${esc(nameAt(o))}.`; }
+  out += `</p><p>The name began as ${w(first.form)}, “${CONCEPTS[a]} ${CONCEPTS[b]}”. `;
+  out += clear ? 'People still hear that meaning in it.' : `Nobody hears that now. Today those words are ${w(L[a].form)} and ${w(L[b].form)}.`;
+  out += '</p>';
+  if (shift) out += `<p>In year ${year(shift.tick)}, the people here gave up their old language for that of ${esc(nameAt(shift.to))}.${say(shift.last[view.word].form) === say(L[view.word].form) ? '' : ` They used to say ${w(shift.last[view.word].form)} for ${wordName(view.word)}.`} The name of the village comes from the old language.</p>`;
+  const n = L[view.word];
+  return out + `<div class="now"><div><span>${wordName(view.word)}</span><br><strong>${esc(say(n.form))}</strong></div><button id="hear">Hear it</button></div><ol>${lifeRows(n)}</ol>`;
+}
+const live = (f) => f.lex.filter(Boolean).length;
+
+const TABLE = 'one two three four five water fire star stone eye mother name'.split(' ').map((c) => C[c]);
+function table() {
+  const f = frame(), S = world.S, groups = Array.from({ length: f.languages.count }, () => []);
+  f.lex.forEach((l, i) => { if (l) groups[f.languages.of[i]].push(i); });
+  groups.sort((a, b) => b.length - a.length);
+  // The village that the rest of its language understands best stands for the language.
+  const best = groups.slice(0, 9).map((g) => [g.reduce((m, i) => { const s = g.reduce((t, j) => t + f.under[i * S + j], 0); return s > m[1] ? [i, s] : m; }, [g[0], -1])[0], g.length]);
+  $('table').innerHTML = `<thead><tr><th></th><th>First language<small>year 0</small></th>${best.map(([v, n]) => `<th>${esc(nameAt(v))}<small>${plural(n, 'village')}</small></th>`).join('')}</tr></thead><tbody>${TABLE.map((c) => {
+    const root = world.frames[0].lex.find(Boolean)[c], keys = [originKey(root)];
+    const cells = best.map(([v]) => { const n = f.lex[v][c], k = originKey(n); if (!keys.includes(k)) keys.push(k); return `<td><button data-v="${v}" data-c="${c}" style="background:rgb(${HUES[keys.indexOf(k)] || REST})">${esc(say(n.form))}</button></td>`; }).join('');
+    return `<tr><th>${CONCEPTS[c]}</th><td><span style="background:rgb(${HUES[0]})">${esc(say(root.form))}</span></td>${cells}</tr>`;
+  }).join('')}</tbody>`;
+}
+
+let slow = 0;
+function show({ quick = false } = {}) {
+  if (!world) return;
+  paint(); captions(); $('village').innerHTML = villageText();
+  clearTimeout(slow); if (quick) slow = setTimeout(table, 250); else table();
+}
+
+function hear() {
+  const L = frame().lex[view.village]; if (!L) return;
+  try {
+    audio ||= new (self.AudioContext || self.webkitAudioContext)(); audio.resume();
+    const v = view.village, x = synth(L[view.word].form, { pitch: 95 + (v * 37) % 110, size: 1 + ((v * 37) % 110) / 700 }), b = audio.createBuffer(1, x.length, RATE);
+    b.copyToChannel(x, 0); const s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start();
+  } catch { $('hear').textContent = 'No sound here'; }
+}
+function play(on = !timer) {
+  clearInterval(timer); timer = 0;
+  if (on) { if (view.tick >= TICKS) view.tick = 0; if (!frame().lex[view.village]) view.village = world.frames[0].lex.findIndex(Boolean); timer = setInterval(() => { if (view.tick >= TICKS) return play(false); view.tick++; return show({ quick: true }); }, calm ? 400 : 130); show({ quick: true }); }
+  $('play').setAttribute('aria-label', timer ? 'Pause' : 'Play'); $('playicon').setAttribute('d', timer ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z');
+}
+
+async function start(seed) {
+  const mine = ++run; play(false); world = null; $('wait').hidden = false; $('pins').innerHTML = ''; origins.clear(); view.law = -1;
+  const pause = () => new Promise((r) => { setTimeout(r); }), steps = simulateSteps(seed);
+  await pause();
+  let r = steps.next(), mark = performance.now();
+  while (!r.done) { if (performance.now() - mark > 40) { $('wait').textContent = `Year ${year(r.value)}`; await pause(); if (mine !== run) return; mark = performance.now(); } r = steps.next(); }
+  world = r.value; colours = layout(world.frames, world.S, world.parent); map = makeMap($('map'), world.island, world.island.territory);
+  // Open on a village with a good story: one that changed its language, or else the word with the longest life.
+  const end = world.frames.at(-1).lex; view.tick = TICKS;
+  const tale = (v) => life(end[v][view.word]).length + (world.shifts.some((s) => s.village === v) ? 3 : 0);
+  view.village = end.map((_, v) => v).sort((a, b) => tale(b) - tale(a))[0];
+  $('pins').innerHTML = world.island.sites.map((_, i) => `<button class="pin" data-v="${i}"></button>`).join(''); pins = [...$('pins').children];
+  $('wait').hidden = true; $('seed').textContent = `This is island ${seed}.`;
+  map.fit(); showCurve(); show();
+}
+
+$('word').innerHTML = CONCEPTS.map((c, i) => `<option value="${i}">${c}</option>`).join(''); $('word').value = view.word;
+$('word').onchange = (e) => { view.word = +e.target.value; show(); };
+$('mode').onchange = (e) => { view.mode = e.target.value; view.law = -1; show(); };
+$('letters').onchange = (e) => { view.letters = e.target.value; show(); };
+$('year').oninput = (e) => { play(false); view.tick = +e.target.value; show({ quick: true }); };
+$('play').onclick = () => world && play();
+$('clear').onclick = () => { view.law = -1; show(); };
+$('pins').onclick = (e) => { const b = e.target.closest('.pin'); if (b) { view.village = +b.dataset.v; show(); $('panel').scrollTop = 0; } };
+$('village').onclick = (e) => {
+  if (e.target.id === 'hear') return hear();
+  const b = e.target.closest('[data-law]'); if (!b) return undefined;
+  const id = +b.dataset.law; view.law = view.law === id ? -1 : id; show();
+  $('village').querySelector(`[data-law="${id}"]`)?.focus({ preventScroll: true });
+  if (innerWidth <= 940) $('stage').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  return undefined;
+};
+$('table').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; view.village = +b.dataset.v; view.word = +b.dataset.c; $('word').value = view.word; view.law = -1; show(); $(innerWidth <= 940 ? 'panel' : 'atlas').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); };
+const fromHash = () => { const m = /^#island-(\d{1,9})$/.exec(location.hash); return m ? +m[1] : FIRST_SEED; };
+$('again').onclick = () => { const s = 1 + Math.floor(Math.random() * 99999); location.hash = `island-${s}`; scrollTo({ top: 0 }); };
+addEventListener('hashchange', () => start(fromHash()));
+const sized = new ResizeObserver(() => { if (world) { map.fit(); showCurve(); paint(); } }); sized.observe($('stage'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => world && paint());
+const themed = new MutationObserver(() => world && paint()); themed.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+start(fromHash());
+
+return {  };
+})();
+}
+</script>
+</body>
+</html>
