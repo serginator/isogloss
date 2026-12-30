@@ -2,11 +2,13 @@
 
 An island where one language slowly becomes many.
 
+**Open it here: <https://serginator.js.org/isogloss/>**
+
 One boat lands. Its people speak an invented language of 100 words. For 2,000 years, families build new villages, sounds change, neighbours copy each other, and words die. You can press any village and see the full life of any word, step by step, back to the first boat. You can also hear it.
 
 An *isogloss* is a line on a map between two ways to say the same thing.
 
-## Open it
+## Open it on your computer
 
 - Double-click `dist/isogloss.html`. It is one file.
 - Or run `npm start` and open <http://localhost:8177>.
@@ -55,3 +57,7 @@ npm test                      # all tests
 SEEDS=4,5,6 npm test          # the history tests on other islands
 npm run build                 # write dist/isogloss.html
 ```
+
+## License
+
+[MIT](LICENSE)

@@ -2,6 +2,7 @@
   "name": "isogloss",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "An island where one language slowly becomes many.",
   "scripts": {
